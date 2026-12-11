@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+*.blend1
+
+# BlenderKit "Royalty Free" textures: fine inside the game, but not to be redistributed as files.
+# Recreate them with tools/import_blenderkit.py (or tools/textures.py for the procedural fallback).
+public/assets/tex/wood_floor_*.jpg
+public/assets/tex/paper_*.jpg
+public/assets/tex/stone_brick_*.jpg
+public/assets/tex/lab_tile_*.jpg
