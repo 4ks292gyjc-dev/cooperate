@@ -2,45 +2,55 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#121a2e" />
   <title>30초 전의 나</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo:wght@700;800&display=swap" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Song+Myung&display=swap" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <canvas id="game"></canvas>
 
-  <!-- in-game HUD -->
   <header id="hud" hidden>
-    <div id="room-tag"><span id="room-no"></span><span id="room-name"></span></div>
-    <div id="clock">
+    <div id="room-tag">
+      <h2 id="room-name"></h2>
+      <p id="room-no"></p>
+    </div>
+    <div id="clock" role="timer" aria-label="남은 시간">
       <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="52" class="dial" />
-        <circle cx="60" cy="60" r="52" class="arc" id="clock-arc" pathLength="100" />
+        <circle cx="60" cy="60" r="56" class="face" />
+        <path id="clock-sweep" class="sweep" d="" />
         <g id="ticks"></g>
-        <line x1="60" y1="60" x2="60" y2="18" id="clock-hand" />
+        <line x1="60" y1="60" x2="60" y2="14" id="clock-hand" />
         <circle cx="60" cy="60" r="4" class="pin" />
       </svg>
-      <div id="time">30.0</div>
+      <span id="time">30</span>
     </div>
     <div id="hud-right">
-      <button id="skip" type="button" title="Enter">차례 넘기기 <kbd>Enter</kbd></button>
+      <button id="skip" type="button" hidden>차례 넘기기 <kbd id="skip-key">Enter</kbd></button>
+      <p id="net-status" hidden></p>
     </div>
   </header>
   <footer id="turns" hidden></footer>
 
-  <!-- title cards and dialogs -->
   <div id="card" hidden><p id="card-kicker"></p><h2 id="card-title"></h2><p id="card-sub"></p></div>
 
   <div id="panel">
-    <div class="frame">
-      <p class="kicker" id="panel-kicker"></p>
+    <div class="sheet">
+      <p id="panel-kicker"></p>
       <h1 id="panel-title">30초 전의 나</h1>
       <p id="panel-text"></p>
+      <div id="panel-extra"></div>
       <div id="panel-buttons"></div>
-      <p class="keys">이동 <kbd>WASD</kbd> · 점프 <kbd>Space</kbd> · 차례 넘기기 <kbd>Enter</kbd> · 방 다시 <kbd>R</kbd> · 직전 녹화 다시 <kbd>Backspace</kbd></p>
+      <dl id="keys"></dl>
     </div>
+  </div>
+
+  <div id="touch" hidden>
+    <div class="stick"><div class="knob"></div></div>
+    <button class="jump" type="button" aria-label="점프">점프</button>
   </div>
 
   <script type="module" src="/src/main.ts"></script>

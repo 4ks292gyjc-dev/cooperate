@@ -86,7 +86,13 @@ function stepActor(a: Actor, input: number, solids: Box[], heads: Box[]) {
   }
 }
 
-const isOn = (w: World, id: string) => (id.startsWith('!') ? !w.on[id.slice(1)] : !!w.on[id]);
+// trigger ids: 'Plate_A' held, '!Plate_A' not held, '@12-18' between 12 and 18 seconds, '~3' every other 3 seconds (off first)
+const isOn = (w: World, id: string): boolean => {
+  if (id[0] === '!') return !isOn(w, id.slice(1));
+  if (id[0] === '@') { const [a, b] = id.slice(1).split('-').map(Number); return w.tick >= a * TICK_HZ && w.tick < b * TICK_HZ; }
+  if (id[0] === '~') return Math.floor(w.tick / (Number(id.slice(1)) * TICK_HZ)) % 2 === 1;
+  return !!w.on[id];
+};
 const triggered = (w: World, by: string[], all?: boolean) =>
   by.length > 0 && (all ? by.every(id => isOn(w, id)) : by.some(id => isOn(w, id)));
 

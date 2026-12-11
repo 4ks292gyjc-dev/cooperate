@@ -9,11 +9,14 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 export const canvas = document.getElementById('game') as HTMLCanvasElement;
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+// resolution adapts to the device: start a bit under native, then follow the measured frame time
+const MAX_RATIO = Math.min(devicePixelRatio, 1.5), MIN_RATIO = 0.6;
+let ratio = Math.min(MAX_RATIO, 1.25);
+renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.6;
+renderer.toneMappingExposure = 1.4;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x07080f);
@@ -27,7 +30,9 @@ const gtao = new GTAOPass(scene, camera, 1, 1);
 gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.2, scale: 1.2 });
 gtao.blendIntensity = 0.85;
 composer.addPass(gtao);
-export const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.6, 0.82);
+// only true highlights (flames, bulbs, glowing liquid) bloom, and only a little: strong bloom washed the rooms out
+export const BLOOM = 0.22;
+export const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM, 0.22, 0.97);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -70,14 +75,29 @@ export function resize() {
   renderer.setSize(w, h, false);
   composer.setSize(w, h);
   camera.aspect = w / h;
+  // narrower than 3:2 (tablets, phones held upright): widen the view so the whole room still fits across
+  const half = (17 * Math.PI) / 180;
+  camera.fov = camera.aspect >= 1.5 ? 34 : (2 * Math.atan(Math.tan(half) * 1.5 / camera.aspect) * 180) / Math.PI;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 resize();
 
-export function render(t: number) {
+let frames = 0, spent = 0;
+export const quality = { ao: true };
+export function render(t: number, dt: number) {
   grade.uniforms.time.value = t;
   composer.render();
+  // every ~2 s: under ~50 fps drop resolution (and finally AO); comfortably over 58 fps raise it again
+  frames++; spent += dt;
+  if (spent < 2) return;
+  const avg = spent / frames;
+  frames = 0; spent = 0;
+  let next = ratio;
+  if (avg > 1 / 50) next = Math.max(MIN_RATIO, ratio - 0.15);
+  else if (avg < 1 / 58 && ratio < MAX_RATIO) next = Math.min(MAX_RATIO, ratio + 0.1);
+  if (avg > 1 / 50 && ratio === MIN_RATIO && quality.ao) { quality.ao = false; gtao.enabled = false; }
+  if (next !== ratio) { ratio = next; renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio); resize(); }
 }
 
 /** Soft floating dust that catches the light. */

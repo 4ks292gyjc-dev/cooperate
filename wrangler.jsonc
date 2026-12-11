@@ -1,0 +1,9 @@
+{
+  "name": "cooperate",
+  "main": "server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // the built game is served as static files; only /ws/<CODE> reaches the worker code
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/ws/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

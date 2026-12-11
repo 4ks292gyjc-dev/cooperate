@@ -4,16 +4,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "test": "node --experimental-strip-types src/sim.test.ts"
+    "build": "tsc --noEmit && tsc -p server/tsconfig.json && vite build",
+    "test": "node --experimental-strip-types src/sim.test.ts",
+    "server": "wrangler dev --port 8787",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "wrangler": "^4.173.1"
   }
 }

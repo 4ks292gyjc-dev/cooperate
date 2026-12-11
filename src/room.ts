@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { scene, makeDust } from './render.ts';
-import type { RoomDef, World } from './sim.ts';
+import { LOOP_TICKS, TICK_HZ, type RoomDef, type World } from './sim.ts';
 
 const loader = new GLTFLoader();
 const cache = new Map<string, Promise<THREE.Group>>();
@@ -13,13 +13,15 @@ export const preload = (id: string) => {
 
 const LIGHT_COLORS: Record<string, number> = { warm: 0xffa256, fire: 0xff6a24, bulb: 0xffc07a, green: 0x4dff8a, cold: 0xb8ffe0, fill: 0x8090e0, spark: 0x99c4ff };
 // tints the Blender exporter clamps away (it can't store colour factors above 1)
-const TINTS: Record<string, [number, number, number]> = { M_wood_mid: [1.6, 1.45, 1.3], M_wood_red: [1.7, 1.0, 0.9] };
+const TINTS: Record<string, [number, number, number]> = { M_wood_mid: [1.6, 1.45, 1.3], M_wood_red: [1.7, 1.0, 0.9], M_attic_wall: [1.5, 1.3, 1.1] };
 
 type Flick = { light: THREE.PointLight; base: number; seed: number; kind: string };
 
 export type RoomView = {
   def: RoomDef; group: THREE.Group; flicks: Flick[]; moon: THREE.DirectionalLight | null; dust: THREE.Points;
   anim: ((w: World, dt: number, t: number) => void)[]; dim: number; coil: THREE.Object3D | null; bolt: THREE.Line | null;
+  /** camera shake and screen flash the room asks for (thunder, bells); main.ts applies and decays them */
+  shake: number; flash: number; ghosts: number;
 };
 
 export async function loadRoom(def: RoomDef): Promise<RoomView> {
@@ -33,12 +35,14 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
       const mat = m.material as THREE.MeshStandardMaterial;
       const tint = TINTS[mat.name];
       if (tint && !mat.userData.tinted) { mat.color.setRGB(...tint); mat.userData.tinted = true; }
-      const emissive = /flame|ember|bulb|goo|screen|spark|rune|plate_glow|sky/.test(mat.name);
+      const emissive = /flame|ember|bulb|goo|screen|spark|rune|plate_glow|sky|dial/.test(mat.name);
       m.castShadow = !emissive && !/glass|rug|floor|flagstone|lab_tile|sky/.test(mat.name);
       m.receiveShadow = !/sky|flame/.test(mat.name);
-      if (/sky/.test(mat.name)) { mat.emissiveIntensity = 1.3; m.castShadow = false; }
-      if (/flame|bulb/.test(mat.name)) mat.emissiveIntensity = 1.6;
-      if (/glass|bottle/.test(mat.name)) { mat.transparent = true; mat.depthWrite = false; mat.roughness = 0.05; mat.metalness = 0.2; }
+      if (/sky/.test(mat.name)) { mat.emissiveIntensity = 1.0; m.castShadow = false; }
+      if (/flame|bulb/.test(mat.name)) mat.emissiveIntensity = 1.2;
+      if (/goo|screen|plate_glow/.test(mat.name)) mat.emissiveIntensity = 0.55;
+      if (/dial/.test(mat.name)) mat.emissiveIntensity = 0.3;
+      if (/glass|bottle|water/.test(mat.name)) { mat.transparent = true; mat.depthWrite = false; mat.roughness = 0.05; mat.metalness = 0.2; }
     }
     if (o.name.startsWith('L_')) {
       const ex = o.userData as { kind: string; power: number; dist: number; color?: number[] };
@@ -51,6 +55,10 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
     }
   });
 
+  // keep the strongest 8 lights; forward shading pays for every light on every pixel
+  flicks.sort((a, b) => b.base - a.base);
+  for (const f of flicks.splice(8)) group.remove(f.light);
+
   // moonlight pours in through the windows: one shadow-casting directional light behind the back wall
   let moon: THREE.DirectionalLight | null = null;
   const [w, d] = def.size;
@@ -60,7 +68,7 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
     moon.position.set(cx - 3, 9, -d / 2 - 9);
     moon.target.position.set(cx, 0, d / 4);
     moon.castShadow = true;
-    moon.shadow.mapSize.set(2048, 2048);
+    moon.shadow.mapSize.set(1024, 1024);
     const r = Math.max(w, d) * 0.75;
     Object.assign(moon.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 40 });
     moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03;
@@ -115,9 +123,97 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
     group.add(bolt);
   }
 
+  const view: RoomView = { def, group, flicks, moon, dust, anim, dim: 1, coil, bolt, shake: 0, flash: 0, ghosts: 0 };
+
+  // clockwork: gears spin, bells and pendulums swing, the tower clock shows the loop's own time
+  const spin: [THREE.Object3D, number][] = [], swing: [THREE.Object3D, number][] = [], hands: [THREE.Object3D, string][] = [];
+  group.traverse(o => {
+    const u = o.userData as { spin?: number; swing?: number; hand?: string };
+    if (u.spin) spin.push([o, u.spin]);
+    if (u.swing) swing.push([o, u.swing]);
+    if (u.hand) hands.push([o, u.hand]);
+  });
+  if (spin.length || swing.length || hands.length) {
+    const strikes = def.doors.flatMap(d => d.by).find(b => b.startsWith('@'));
+    const [s0, s1] = strikes ? strikes.slice(1).split('-').map(Number) : [-1, -1];
+    anim.push((world, dt, t) => {
+      const sec = world.tick / TICK_HZ;
+      const ringing = sec >= s0 && sec < s1;
+      for (const [o, v] of spin) o.rotation.z += v * dt * (ringing ? 3 : 1);
+      for (const [o, a] of swing) o.rotation.z = Math.sin(t * (a > 0.15 ? 2.2 : 3.1)) * a * (ringing && a < 0.15 ? 4 : 1);
+      const f = world.tick / LOOP_TICKS;
+      for (const [o, h] of hands) o.rotation.z = h === 'm' ? -f * Math.PI * 2 : -(7 / 12 + f / 12) * Math.PI * 2;
+      if (ringing && world.tick % TICK_HZ === 0 && (world.tick / TICK_HZ - s0) % 2 === 0) view.shake = Math.max(view.shake, 0.12);
+    });
+  }
+
+  if (def.event === 'storm') addStorm(view, w, d);
+  if (def.event === 'waltz') addDancers(view);
+
   group.visible = false;
   scene.add(group);
-  return { def, group, flicks, moon, dust, anim, dim: 1, coil, bolt };
+  return view;
+}
+
+/** rain outside the windows and lightning that throws the window shadows across the room */
+function addStorm(v: RoomView, w: number, d: number) {
+  const n = 900, pos = new Float32Array(n * 6);
+  const spot = (i: number) => {
+    const back = i % 3 !== 0;
+    const x = back ? (Math.random() - 0.5) * (w + 4) : -w / 2 - 0.6 - Math.random() * 3;
+    const z = back ? -d / 2 - 0.6 - Math.random() * 3 : (Math.random() - 0.5) * (d + 4);
+    return [x, z];
+  };
+  for (let i = 0; i < n; i++) { const [x, z] = spot(i); const y = Math.random() * 6; pos.set([x, y, z, x + 0.02, y + 0.35, z], i * 6); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.35 }));
+  v.group.add(rain);
+  let next = 2, flashT = -1;
+  const base = v.moon?.intensity ?? 0;
+  v.anim.push((_w, dt, t) => {
+    const a = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < n; i++) {
+      let y = a.array[i * 6 + 1] - dt * 11;
+      if (y < -0.4) y += 6.4;
+      a.array[i * 6 + 1] = y; a.array[i * 6 + 4] = y + 0.35;
+    }
+    a.needsUpdate = true;
+    if (t > next && flashT < 0) { flashT = 0; next = t + 5 + Math.random() * 6; }
+    if (flashT >= 0) {
+      flashT += dt;
+      const k = flashT < 0.08 ? 1 : flashT < 0.16 ? 0.2 : flashT < 0.24 ? 0.9 : Math.max(0, 1 - (flashT - 0.24) * 3);
+      if (v.moon) v.moon.intensity = base + k * 14;
+      v.flash = Math.max(v.flash, k * 0.12);
+      if (flashT > 0.6 && flashT - dt <= 0.6) v.shake = Math.max(v.shake, 0.08); // thunder arrives a moment later
+      if (flashT > 1) { flashT = -1; if (v.moon) v.moon.intensity = base; }
+    }
+  });
+}
+
+/** three couples of ghostly dancers waltzing round the floor medallion; v.ghosts fades them in */
+function addDancers(v: RoomView) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xcfe0ff, emissive: 0x8fa8e0, emissiveIntensity: 0.5, transparent: true, opacity: 0, depthWrite: false });
+  const dress = new THREE.LatheGeometry([[0, 0], [0.38, 0.02], [0.3, 0.35], [0.16, 0.75], [0.12, 0.95], [0.17, 1.15], [0.1, 1.3], [0, 1.32]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
+  const coat = new THREE.LatheGeometry([[0, 0], [0.12, 0], [0.13, 0.7], [0.2, 0.8], [0.2, 1.25], [0.1, 1.38], [0, 1.4]].map(([x, y]) => new THREE.Vector2(x, y)), 16);
+  const head = new THREE.SphereGeometry(0.12, 16, 12);
+  const couples: THREE.Group[] = [];
+  for (let i = 0; i < 3; i++) {
+    const c = new THREE.Group();
+    for (const [geo, dx] of [[dress, 0.22], [coat, -0.22]] as const) {
+      const body = new THREE.Mesh(geo, mat); body.position.x = dx;
+      const h = new THREE.Mesh(head, mat); h.position.set(dx, geo === dress ? 1.44 : 1.52, 0);
+      c.add(body, h);
+    }
+    v.group.add(c); couples.push(c);
+  }
+  v.anim.push((_w, _dt, t) => {
+    mat.opacity = 0.28 * v.ghosts;
+    couples.forEach((c, i) => {
+      const a = t * 0.35 + (i * Math.PI * 2) / 3;
+      c.position.set(Math.cos(a) * 2.1, 0.02 + Math.abs(Math.sin(t * 3.1 + i)) * 0.05, 1.4 + Math.sin(a) * 2.1);
+      c.rotation.y = -a + t * 2.4; // each couple turns as it travels round
+    });
+  });
 }
 
 export function animateRoom(v: RoomView, w: World, dt: number, t: number) {

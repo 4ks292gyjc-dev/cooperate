@@ -1,19 +1,31 @@
 # 30초 전의 나
 
 2–4인 협동 퍼즐. 같은 30초를 한 명씩 차례로 플레이하고, 앞사람의 입력은 유령으로 반복된다.
-저택의 방(현관홀 → 긴 복도 → 서재 → 지하실 → 비밀 실험실)을 문을 열고 차례로 빠져나간다.
+저택의 방 10개(현관홀 → 긴 복도 → 만찬장 → 서재 → 달빛 온실 → 다락방 → 무도회장 → 시계탑 → 지하실 → 비밀 실험실)를 문을 열고 차례로 빠져나간다.
+특별한 방(온실 폭풍, 무도회장 유령 왈츠, 시계탑 종소리, 지하실 정전, 실험실 방전)은 들어갈 때 이벤트가 있다.
+
+조작: 키보드(WASD·Space·Enter), 게임패드(왼쪽 스틱·A 점프·Y 차례 넘기기, 메뉴는 십자키+A), 태블릿·폰(화면 왼쪽을 끌어 이동, 점프 버튼).
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173  (?room=0..4 로 특정 방부터 시작)
+npm run dev      # http://localhost:5173  (?room=0..9 로 특정 방부터 시작)
 npm test         # 방마다 '혼자선 불가, 2바퀴면 통과, 재생은 결정적' 검사
 npm run build
+npm run server   # 빌드된 게임 + 온라인 방 서버를 http://localhost:8787 에서 (wrangler dev)
+npm run deploy   # Cloudflare에 올리기 (처음 한 번 `npx wrangler login` 필요)
 ```
+
+## 온라인
+- 메뉴에서 **방 만들기** → 네 글자 코드(또는 `?code=ABCD` 링크)를 친구에게 보내고, 친구는 **코드로 참가**. 2~4명.
+- `server/worker.ts`: Cloudflare Worker + Durable Object(방 코드마다 하나). 자리 배정, 게임 행동 기록(log), 현재 차례 입력 중계만 한다.
+- 게임은 모든 기기에서 같은 시뮬레이션을 돌린다. 차례인 사람의 입력이 0.1초 단위로 전달되고, 차례가 끝나면 30초 입력 전체(약 2KB)가 기록에 남는다. 다시 접속하면 기록을 받아 그대로 따라잡는다.
+- `npm run dev`(5173)로 개발할 때는 `npm run server`를 같이 켜 두면 `/ws`가 8787로 넘어간다.
 
 ## 구조
 - `tools/gen_rooms.ts` → `src/rooms.json`: 방 충돌 상자·발판·레버·문·리프트·출구 정의 (`node --experimental-strip-types tools/gen_rooms.ts`)
 - `tools/textures.py`, `tools/build_mansion.py`: Blender에서 실행. 텍스처와 `public/assets/rooms/<id>.gltf` 생성
-- `src/sim.ts`: 60Hz 고정 틱 결정적 시뮬레이션 (입력 비트마스크만 녹화)
+- `src/sim.ts`: 60Hz 고정 틱 결정적 시뮬레이션 (입력 비트마스크만 녹화). 트리거: `Plate_A`(밟는 동안), `!Plate_A`(안 밟는 동안), `@12-18`(12~18초 사이), `~3`(3초마다 켜짐/꺼짐)
+- `src/pad.ts`, `src/touch.ts`: 게임패드와 터치 조작
 - `src/room.ts`: glTF 로드, `L_*` 마커 → 조명, `__hingeL/R`·`__lift`·`__swing`·`__slide`·`__pivot` 이름으로 장치 애니메이션
 - `src/render.ts`: 렌더러와 후처리(GTAO, 블룸, 그레이딩)
 - `src/characters.ts`: 임시 캐릭터 (나중에 실제 아트로 교체)

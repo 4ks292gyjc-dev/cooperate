@@ -1,8 +1,11 @@
 import * as THREE from 'three';
-import { renderer, camera, render, grade, bloom, scene } from './render.ts';
+import { renderer, camera, render, grade, bloom, BLOOM, scene } from './render.ts';
 import { makeDoll, setGhost, disposeDoll, COLORS, type Doll } from './characters.ts';
 import { loadRoom, animateRoom, disposeRoom, preload, type RoomView } from './room.ts';
 import { newWorld, step, ROOMS, DT, LOOP_TICKS, IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_JUMP, type World } from './sim.ts';
+import { pollPad, padConnected } from './pad.ts';
+import { touchBits, showTouch, isTouch } from './touch.ts';
+import { connect, newCode, encodeInputs, decodeInputs, type Net, type NetEvents, type Member, type Action } from './net.ts';
 
 const NAMES = ['플레이어 1', '플레이어 2', '플레이어 3', '플레이어 4'];
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -17,44 +20,230 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => held.delete(e.code));
 addEventListener('blur', () => held.clear());
-const readInput = () =>
+let padBits = 0, touchShown = false;
+const readInput = () => padBits | touchBits() |
   ((held.has('KeyW') || held.has('ArrowUp')) ? IN_UP : 0) |
   ((held.has('KeyS') || held.has('ArrowDown')) ? IN_DOWN : 0) |
   ((held.has('KeyA') || held.has('ArrowLeft')) ? IN_LEFT : 0) |
   ((held.has('KeyD') || held.has('ArrowRight')) ? IN_RIGHT : 0) |
   (held.has('Space') ? IN_JUMP : 0);
 
-// ---------------------------------------------------------------- state
-type Phase = 'menu' | 'loading' | 'ready' | 'play' | 'outro' | 'failed' | 'ending';
+// ---------------------------------------------------------------- game state
+// Everything below `players`..`over` changes only through actions (see accept/mutate), so every client that
+// applies the same action log ends up in the same state. The rest is presentation.
+type Phase = 'menu' | 'lobby' | 'loading' | 'ready' | 'play' | 'watch' | 'sent' | 'outro' | 'failed' | 'ending';
 let phase: Phase = 'menu';
 let players = 2;
 let roomIndex = 0;
 let recordings: Uint8Array[] = [];
+let startN = 0;          // turns started so far this game; names the live input stream
+let turnOpen = false;
+let over = false;
+const stats = { loops: 0, ticks: 0 };
+
 let live = new Uint8Array(LOOP_TICKS);
 let world: World = newWorld(ROOMS[0], 1);
 let dolls: Doll[] = [];
 let view: RoomView | null = null;
 let eventDone = new Set<string>();
-const stats = { loops: 0, ticks: 0 };
+const startRoom = Number(new URLSearchParams(location.search).get('room') ?? 0);
 
 /** which player plays loop k in this room (the starting player rotates each room) */
 const playerOf = (k: number) => (roomIndex + k) % players;
 
+// ---------------------------------------------------------------- online
+let net: Net | null = null;
+let mySeat = 0;
+let members: Member[] = [];
+let epoch = 0;
+let applied = 0;          // log entries of this epoch already queued
+const streams = new Map<string, { d: Uint8Array; len: number }>();
+const turnTag = () => `${epoch}.${startN}`;
+const mine = (k = recordings.length) => !net || playerOf(k) === mySeat;
+let sentIn = 0, pendingIn: number[] = [];
+let pendingEnd: Action | null = null; // re-sent after a reconnect until the server has it
+
+function act(a: Action) { if (net) net.act(a); else dispatch(a, -1); }
+
+function accept(a: Action, from: number): boolean {
+  const owner = from < 0 || from === playerOf(recordings.length);
+  switch (a.t) {
+    case 'begin': return true;
+    case 'start': return !over && !turnOpen && a.n === startN && owner && recordings.length < players;
+    case 'end': case 'abort': return turnOpen && a.n === startN - 1 && owner;
+    case 'retry': return a.k === recordings.length && recordings.length > 0 && (!turnOpen || owner);
+    case 'restart': return a.k === recordings.length && (!turnOpen || owner);
+  }
+  return false;
+}
+
+/** replays one finished turn; deterministic, so every client gets the same result */
+function simulate(inputs: Uint8Array) {
+  const w = newWorld(ROOMS[roomIndex], recordings.length + 1);
+  while (w.tick < LOOP_TICKS && !w.cleared) step(w, [...recordings.map(r => r[w.tick]), inputs[w.tick]]);
+  return w;
+}
+
+function mutate(a: Action): World | null {
+  switch (a.t) {
+    case 'begin':
+      players = a.players as number; roomIndex = (a.room as number) ?? 0; recordings = [];
+      startN = 0; turnOpen = false; over = false; stats.loops = 0; stats.ticks = 0;
+      return null;
+    case 'start': startN++; turnOpen = true; return null;
+    case 'abort': turnOpen = false; return null;
+    case 'retry': recordings.pop(); turnOpen = false; return null;
+    case 'restart': recordings = []; turnOpen = false; return null;
+    case 'end': {
+      const inputs = decodeInputs(a.inputs as string);
+      const w = simulate(inputs);
+      turnOpen = false; stats.loops++;
+      if (w.cleared) { stats.ticks += w.tick; roomIndex++; recordings = []; over = roomIndex >= ROOMS.length; }
+      else recordings.push(inputs);
+      live = inputs;
+      return w;
+    }
+  }
+  return null;
+}
+
+// actions are applied strictly one after another; room transitions are awaited before the next one
+const queue: { a: Action; from: number }[] = [];
+let busy = false;
+function dispatch(a: Action, from: number) { queue.push({ a, from }); if (!busy) void pump(); }
+async function pump() {
+  busy = true;
+  while (queue.length) {
+    const { a, from } = queue.shift()!;
+    try { await apply(a, from); } catch (e) { console.error(e); }
+  }
+  busy = false;
+}
+
+async function apply(a: Action, from: number) {
+  if (!accept(a, from)) return;
+  const before = { room: roomIndex, k: recordings.length };
+  const w = mutate(a);
+  switch (a.t) {
+    case 'begin': eventDone = new Set(); await enterRoom(roomIndex); break;
+    case 'start': beginTurn(); break;
+    case 'end': {
+      pendingEnd = null;
+      world = w!; // the turn's final frame, the same on every screen
+      streams.delete(`${epoch}.${startN}`);
+      if (roomIndex !== before.room) {
+        phase = 'outro';
+        if (over) { await ending(); break; }
+        titleCard('통과', ROOMS[before.room].name, `${before.k + 1}번째 차례, ${(w!.tick * DT).toFixed(1)}초`);
+        await new Promise(r => setTimeout(r, 1600));
+        await enterRoom(roomIndex);
+      } else { rewindFx(); ready(); }
+      break;
+    }
+    case 'abort': case 'retry': case 'restart': rewindFx(); ready(); break;
+  }
+}
+
+/** a (re)joining player rebuilds the game from the log without playing every transition */
+async function catchUp(log: { a: Action; from: number }[]) {
+  queue.length = 0;
+  for (const { a, from } of log) if (accept(a, from)) mutate(a);
+  applied = log.length;
+  hidePanel();
+  if (over) { await ending(); return; }
+  eventDone = new Set();
+  await enterRoom(roomIndex);
+  if (turnOpen) {
+    // my own half-played turn died with the old page: drop it; someone else's we just watch
+    if (mine()) act({ t: 'abort', n: startN - 1 }); else beginTurn();
+  }
+}
+
+const netEvents: NetEvents = {
+  hello(h) {
+    mySeat = h.seat; members = h.members;
+    if (!h.started) { epoch = h.epoch; applied = 0; queue.length = 0; lobby(); return; }
+    if (h.epoch !== epoch) { epoch = h.epoch; void catchUp(h.log); return; }
+    for (let i = applied; i < h.log.length; i++) dispatch(h.log[i].a, h.log[i].from);
+    applied = Math.max(applied, h.log.length);
+    if (pendingEnd) net?.act(pendingEnd); // a duplicate is harmless: accept() drops it
+  },
+  members(m) { members = m; if (phase === 'lobby') lobby(); else renderTurns(); },
+  seat(s) { mySeat = s; if (phase === 'lobby') lobby(); },
+  act(ep, i, a, from) {
+    if (ep !== epoch || i > applied) { net?.resync(); return; } // missed something: rejoin and get the log
+    if (i < applied) return;
+    applied++;
+    dispatch(a, from);
+  },
+  input(tag, at, d) {
+    let s = streams.get(tag);
+    if (!s) { streams.set(tag, s = { d: new Uint8Array(LOOP_TICKS), len: 0 }); if (streams.size > 4) streams.delete(streams.keys().next().value!); }
+    for (let i = 0; i < d.length && at + i < LOOP_TICKS; i++) s.d[at + i] = d[i];
+    if (at <= s.len) s.len = Math.max(s.len, Math.min(LOOP_TICKS, at + d.length));
+  },
+  status(st, why) {
+    const el = $('net-status');
+    if (why === 'started' || why === 'full') {
+      leave();
+      showPanel('온라인', why === 'full' ? '방이 꽉 찼어요' : '이미 시작한 방이에요', '다른 방 코드로 참가하거나 새 방을 만들어 주세요.', [['처음으로', menu]]);
+      return;
+    }
+    el.hidden = st === 'open';
+    el.textContent = st === 'connecting' ? '서버에 연결하는 중…' : '연결이 끊겼어요. 다시 연결하는 중…';
+  },
+};
+
+function joinRoom(code: string) {
+  leave();
+  history.replaceState(null, '', `?code=${code}`);
+  epoch = 0; applied = 0;
+  net = connect(code, netEvents);
+  showPanel('온라인', '연결하는 중…', `방 코드 ${code}`, []);
+}
+function leave() {
+  net?.close(); net = null;
+  $('net-status').hidden = true;
+  history.replaceState(null, '', location.pathname + (startRoom ? `?room=${startRoom}` : ''));
+}
+
 // ---------------------------------------------------------------- ui
-const panel = $('panel'), hud = $('hud'), turns = $('turns');
-function showPanel(kicker: string, title: string, text: string, buttons: [string, () => void][]) {
+const panel = $('panel'), hud = $('hud'), turns = $('turns'), skipBtn = $('skip') as HTMLButtonElement;
+function showPanel(kicker: string, title: string, text: string, buttons: [string, () => void][], extra?: HTMLElement) {
   panel.hidden = false;
+  panel.classList.remove('title');
   $('panel-kicker').textContent = kicker;
   $('panel-title').textContent = title;
+  $('panel-title').style.color = '';
   $('panel-text').textContent = text;
-  $('panel-buttons').replaceChildren(...buttons.map(([label, fn]) => {
+  $('panel-extra').replaceChildren(...(extra ? [extra] : []));
+  $('panel-buttons').replaceChildren(...buttons.map(([label, fn], i) => {
     const b = document.createElement('button');
+    if (i === 0) b.className = 'primary';
     b.textContent = label;
     b.onclick = () => { b.blur(); fn(); };
     return b;
   }));
   ($('panel-buttons').firstElementChild as HTMLButtonElement | null)?.focus();
+  renderKeys();
 }
+
+/** controls legend for whatever the player is holding */
+function renderKeys() {
+  const rows: [string, string][] = padConnected
+    ? [['왼쪽 스틱', '이동'], ['A', '점프'], ['Y', '차례 넘기기'], ['십자키 + A', '메뉴 고르기']]
+    : isTouch
+      ? [['화면 왼쪽을 끌기', '이동'], ['점프 버튼', '점프'], ['오른쪽 위 버튼', '차례 넘기기']]
+      : [['WASD', '이동'], ['Space', '점프'], ['Enter', '차례 넘기기'], ['R', '방 다시'], ['Backspace', '직전 차례 다시']];
+  $('keys').replaceChildren(...rows.map(([k, what]) => {
+    const d = document.createElement('div');
+    d.innerHTML = `<dt><kbd></kbd></dt><dd></dd>`;
+    d.querySelector('kbd')!.textContent = k; d.querySelector('dd')!.textContent = what;
+    return d;
+  }));
+  $('skip-key').textContent = padConnected ? 'Y' : 'Enter';
+}
+addEventListener('padchange', renderKeys);
 const hidePanel = () => { panel.hidden = true; };
 
 function titleCard(kicker: string, title: string, sub: string) {
@@ -63,14 +252,16 @@ function titleCard(kicker: string, title: string, sub: string) {
   $('card-kicker').textContent = kicker; $('card-title').textContent = title; $('card-sub').textContent = sub;
 }
 
+const seatName = (p: number) => NAMES[p] + (net && p === mySeat ? ' (나)' : '');
 function renderTurns() {
   const k = recordings.length;
   turns.replaceChildren(...Array.from({ length: players }, (_, i) => {
     const p = playerOf(i);
     const el = document.createElement('div');
-    el.className = 'turn' + (i === k && phase !== 'failed' ? ' now' : i < k ? ' done' : '');
+    const off = net && members.find(m => m.seat === p)?.online === false;
+    el.className = 'turn' + (i === k && phase !== 'failed' ? ' now' : i < k ? ' done' : '') + (off ? ' off' : '');
     el.style.setProperty('--c', hex(COLORS[p]));
-    el.innerHTML = `<i>${p + 1}</i><span>${i < k ? '유령' : NAMES[p]}</span>`;
+    el.innerHTML = `<i>${p + 1}</i><span>${i < k ? '유령' : seatName(p) + (off ? ' · 연결 끊김' : '')}</span>`;
     return el;
   }));
 }
@@ -78,18 +269,24 @@ function renderTurns() {
 const ticksG = $('ticks');
 for (let i = 0; i < 12; i++) {
   const a = (i / 12) * Math.PI * 2, l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  l.setAttribute('x1', String(60 + Math.cos(a) * 44)); l.setAttribute('y1', String(60 + Math.sin(a) * 44));
-  l.setAttribute('x2', String(60 + Math.cos(a) * 49)); l.setAttribute('y2', String(60 + Math.sin(a) * 49));
+  const r1 = i % 3 ? 49 : 45;
+  l.setAttribute('x1', String(60 + Math.cos(a) * r1)); l.setAttribute('y1', String(60 + Math.sin(a) * r1));
+  l.setAttribute('x2', String(60 + Math.cos(a) * 52)); l.setAttribute('y2', String(60 + Math.sin(a) * 52));
   ticksG.appendChild(l);
 }
 function renderClock(left: number) {
-  ($('clock-arc') as unknown as SVGCircleElement).style.strokeDashoffset = String(100 * (1 - left));
-  ($('clock-hand') as unknown as SVGLineElement).style.transform = `rotate(${(1 - left) * 360}deg)`;
-  $('time').textContent = (left * LOOP_TICKS * DT).toFixed(1);
+  // hand at angle `gone` (clockwise from 12); the wedge still to go runs from the hand on to 12
+  const gone = (1 - left) * Math.PI * 2, R = 50;
+  const hx = 60 + Math.sin(gone) * R, hy = 60 - Math.cos(gone) * R;
+  $('clock-sweep').setAttribute('d', left <= 0 ? '' : left >= 1 ? `M60 10 A${R} ${R} 0 1 1 59.99 10 Z` :
+    `M60 60 L${hx.toFixed(2)} ${hy.toFixed(2)} A${R} ${R} 0 ${left > 0.5 ? 1 : 0} 1 60 10 Z`);
+  const hand = $('clock-hand');
+  hand.setAttribute('x2', String(60 + Math.sin(gone) * 46)); hand.setAttribute('y2', String(60 - Math.cos(gone) * 46));
+  $('time').textContent = String(Math.ceil(left * LOOP_TICKS * DT));
   $('clock').classList.toggle('low', left < 0.2);
 }
 
-$('skip').onclick = () => { ($('skip') as HTMLButtonElement).blur(); skipTurn(); };
+skipBtn.onclick = () => { skipBtn.blur(); skipTurn(); };
 
 // ---------------------------------------------------------------- effects
 type Tween = { t: number; dur: number; fn: (k: number) => void; done?: () => void };
@@ -106,14 +303,31 @@ async function runEvent(kind: string) {
     await tween(1.6, k => { if (view) view.dim = Math.random() < 0.5 - k * 0.3 ? 0.05 : 1 - k * 0.5; });
     grade.uniforms.flash.value = 0;
     await tween(0.5, k => { if (view) view.dim = 0.5 * (1 - k) + 0.3; });
+  } else if (kind === 'storm') {
+    // the first lightning of the night: a white flash, a beat, the thunder
+    grade.uniforms.flashColor.value.set(0.8, 0.88, 1);
+    await tween(0.12, k => { grade.uniforms.flash.value = k * 0.7; });
+    await tween(0.9, k => { grade.uniforms.flash.value = 0.7 * (1 - k); });
+    if (view) view.shake = 0.25;
+  } else if (kind === 'waltz') {
+    // the lights come up one by one and the old guests start to dance
+    if (view) view.dim = 0.08;
+    await tween(2.4, k => { if (view) { view.dim = 0.08 + Math.floor(k * 6) / 6 * 0.92; view.ghosts = k; } });
+  } else if (kind === 'bells') {
+    grade.uniforms.flashColor.value.set(1, 0.85, 0.6);
+    for (let i = 0; i < 3; i++) {
+      if (view) view.shake = 0.2;
+      await tween(0.2, k => { grade.uniforms.flash.value = k * 0.18; bloom.strength = BLOOM + k * 0.5; });
+      await tween(0.7, k => { grade.uniforms.flash.value = 0.18 * (1 - k); bloom.strength = BLOOM + 0.5 * (1 - k); });
+    }
   } else if (kind === 'surge') {
     grade.uniforms.flashColor.value.set(0.75, 0.88, 1);
-    await tween(0.25, k => { grade.uniforms.flash.value = k * 0.9; bloom.strength = 0.55 + k * 2; });
-    await tween(1.2, k => { grade.uniforms.flash.value = 0.9 * (1 - k); bloom.strength = 2.55 - k * 2; if (view) view.dim = 1.6 - k * 0.6; });
+    await tween(0.25, k => { grade.uniforms.flash.value = k * 0.9; bloom.strength = BLOOM + k * 1.2; });
+    await tween(1.2, k => { grade.uniforms.flash.value = 0.9 * (1 - k); bloom.strength = BLOOM + 1.2 * (1 - k); if (view) view.dim = 1.6 - k * 0.6; });
   }
 }
 
-// ---------------------------------------------------------------- flow
+// ---------------------------------------------------------------- screens
 function resetWorld() {
   for (const d of dolls) disposeDoll(d);
   const k = recordings.length;
@@ -125,19 +339,55 @@ function resetWorld() {
 }
 
 function menu() {
+  leave();
   phase = 'menu';
   hud.hidden = true; turns.hidden = true;
-  showPanel('COOPERATIVE · 2–4 PLAYERS', '30초 전의 나',
-    '해가 막 진 저택. 같은 30초가 계속 되풀이됩니다.\n한 명씩 차례로 움직이고, 앞사람은 유령이 되어 그 30초를 반복해요.\n유령을 발판 삼고, 문지기로 세우고, 타이밍을 맞춰 저택을 빠져나가세요.',
-    [2, 3, 4].map(n => [`${n}명`, () => { players = n; roomIndex = 0; stats.loops = 0; stats.ticks = 0; eventDone = new Set(); enterRoom(Number(new URLSearchParams(location.search).get('room') ?? 0)); }]));
+  showPanel('2~4명 협동', '30초 전의 나',
+    '해가 막 진 저택에서 같은 30초가 되풀이됩니다. 한 명씩 차례로 움직이고, 앞사람은 유령이 되어 자기 30초를 그대로 반복해요. 유령을 발판 삼고 문을 붙잡게 해서 저택을 빠져나가세요.',
+    [['방 만들기', () => joinRoom(newCode())], ['코드로 참가', askCode], ['한 기기에서', localMenu]]);
+  panel.classList.add('title');
+}
+
+function localMenu() {
+  showPanel('한 기기에서', '몇 명이서 할까요?', '키보드나 패드 하나를 돌아가며 씁니다.',
+    [...[2, 3, 4].map(n => [`${n}명`, () => act({ t: 'begin', players: n, room: startRoom })] as [string, () => void]), ['뒤로', menu]]);
+}
+
+function askCode() {
+  const input = document.createElement('input');
+  input.maxLength = 4; input.placeholder = 'ABCD'; input.autocomplete = 'off'; input.spellcheck = false;
+  const go = () => { const c = input.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) joinRoom(c); else input.focus(); };
+  input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+  showPanel('온라인', '방 코드 입력', '친구가 알려 준 네 글자 코드를 넣어 주세요.', [['참가', go], ['뒤로', menu]], input);
+  input.focus();
+}
+
+function lobby() {
+  phase = 'lobby';
+  hud.hidden = true; turns.hidden = true;
+  const box = document.createElement('div');
+  const code = document.createElement('p'); code.className = 'code'; code.textContent = net!.code;
+  const list = document.createElement('div'); list.className = 'members';
+  for (const m of members) {
+    const row = document.createElement('div');
+    row.className = 'member' + (m.online ? '' : ' off');
+    row.style.setProperty('--c', hex(COLORS[m.seat]));
+    row.innerHTML = `<i></i>${seatName(m.seat)}${m.online ? '' : ' · 연결 끊김'}`;
+    list.appendChild(row);
+  }
+  box.append(code, list);
+  const canStart = members.length >= 2 && members.every(m => m.online);
+  const link = `${location.origin}${location.pathname}?code=${net!.code}`;
+  showPanel('대기실', `${members.length}명 모였어요`,
+    canStart ? '모두 모이면 아무나 시작을 눌러 주세요.' : '친구에게 코드나 링크를 보내 주세요. 2명부터 시작할 수 있어요.',
+    [...(canStart ? [['시작', () => net?.act({ t: 'begin', room: startRoom })] as [string, () => void]] : []),
+      ['링크 복사', () => { void navigator.clipboard?.writeText(link); }], ['나가기', menu]], box);
 }
 
 async function enterRoom(i: number) {
   phase = 'loading';
   hidePanel();
   await fade(1, 0.6);
-  roomIndex = i;
-  recordings = [];
   const def = ROOMS[i];
   const next = await loadRoom(def);
   if (view) disposeRoom(view);
@@ -150,68 +400,64 @@ async function enterRoom(i: number) {
   camLook.copy(camBase.target);
   resetWorld();
   hud.hidden = false; turns.hidden = false;
-  $('room-no').textContent = `ROOM ${String(i + 1).padStart(2, '0')} / ${String(ROOMS.length).padStart(2, '0')}`;
+  $('room-no').innerHTML = ROOMS.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('');
+  $('room-no').setAttribute('aria-label', `방 ${ROOMS.length}개 중 ${i + 1}번째`);
   $('room-name').textContent = def.name;
   titleCard(`${i + 1}번째 방`, def.name, def.subtitle);
   await fade(0, 1.4);
-  if ('event' in def && def.event) await runEvent(def.event);
+  if (def.event) await runEvent(def.event);
   ready();
 }
 
+/** shows whose turn it is, or the out-of-turns dialog */
 function ready() {
-  phase = 'ready';
   resetWorld();
   renderClock(1);
+  skipBtn.hidden = true;
   const k = recordings.length;
+  if (k >= players) {
+    phase = 'failed';
+    renderTurns();
+    showPanel(ROOMS[roomIndex].name, '시간이 다 됐어요', '모든 차례가 끝났지만 아무도 빠져나가지 못했습니다.', [
+      ['마지막 차례만 다시', () => act({ t: 'retry', k })],
+      ['이 방 처음부터', () => act({ t: 'restart', k })],
+    ]);
+    return;
+  }
+  phase = 'ready';
   const p = playerOf(k);
   const ghosts = k === 0 ? '아직 유령이 없습니다. 뒷사람이 쓸 길을 만들어 주세요.' : `유령 ${k}명이 지난 30초를 그대로 반복합니다.`;
-  showPanel(`${ROOMS[roomIndex].name} · ${k + 1} / ${players}번째 차례`, `${NAMES[p]}`, ghosts, [['시작  (Space)', start]]);
+  const where = `${ROOMS[roomIndex].name}, ${players}명 중 ${k + 1}번째 차례`;
+  if (mine()) showPanel(where, seatName(p), ghosts, [['시작', requestStart]]);
+  else showPanel(where, `${NAMES[p]} 차례`, `${ghosts}\n${NAMES[p]}이(가) 시작하면 함께 지켜봐요.`, []);
   $('panel-title').style.color = hex(COLORS[p]);
 }
 
-function start() {
-  if (phase !== 'ready') return;
-  $('panel-title').style.color = '';
-  phase = 'play';
+function requestStart() { if (phase === 'ready' && mine()) act({ t: 'start', n: startN }); }
+
+function beginTurn() {
   hidePanel();
-  acc = 0;
+  phase = mine() ? 'play' : 'watch';
+  skipBtn.hidden = phase !== 'play';
+  acc = 0; sentIn = 0; pendingIn = [];
 }
 
-function skipTurn() {
+function flushInput() {
+  if (net && pendingIn.length) net.input(turnTag(), sentIn, pendingIn);
+  sentIn += pendingIn.length; pendingIn = [];
+}
+
+/** the live player's turn is over (time, exit, or skip): hand the full input record to everyone */
+function submitEnd() {
   if (phase !== 'play') return;
-  // the rest of this loop is recorded as standing still
-  while (world.tick < LOOP_TICKS && !world.cleared) tick(true);
-  if (phase === 'play') endLoop();
+  flushInput();
+  phase = 'sent';
+  skipBtn.hidden = true;
+  pendingEnd = { t: 'end', n: startN - 1, inputs: encodeInputs(live) };
+  act(pendingEnd);
 }
-
-async function endLoop() {
-  stats.loops++;
-  if (world.cleared) {
-    phase = 'outro';
-    stats.ticks += world.tick;
-    if (roomIndex + 1 < ROOMS.length) {
-      titleCard('통과', ROOMS[roomIndex].name, `${recordings.length + 1}번째 차례, ${(world.tick * DT).toFixed(1)}초`);
-      await new Promise(r => setTimeout(r, 1600));
-      enterRoom(roomIndex + 1);
-    } else ending();
-    return;
-  }
-  recordings.push(live);
-  if (recordings.length < players) { rewindFx(); ready(); return; }
-  phase = 'failed';
-  renderTurns();
-  showPanel(ROOMS[roomIndex].name, '시간이 다 됐어요', '모든 차례가 끝났지만 아무도 빠져나가지 못했습니다.', [
-    ['마지막 차례만 다시', retryLast],
-    ['이 방 처음부터', () => { recordings = []; rewindFx(); ready(); }],
-  ]);
-}
-
-function retryLast() {
-  if (!recordings.length) return;
-  recordings.pop();
-  rewindFx();
-  ready();
-}
+// skipping = the rest of the loop is standing still, which is what the zero-filled record already says
+const skipTurn = submitEnd;
 
 async function ending() {
   phase = 'ending';
@@ -219,16 +465,18 @@ async function ending() {
   await tween(1.2, k => { grade.uniforms.flash.value = k; });
   hud.hidden = true; turns.hidden = true;
   await tween(1.5, k => { grade.uniforms.flash.value = 1 - k * 0.6; });
-  showPanel('THE END', '저택을 빠져나왔습니다',
+  showPanel('', '저택을 빠져나왔습니다',
     `${ROOMS.length}개의 방, ${stats.loops}번의 30초.\n실제로 흐른 시간 ${(stats.ticks * DT).toFixed(1)}초.`,
-    [['처음으로', () => { grade.uniforms.flash.value = 0; menu(); }]]);
+    [['처음으로', () => { grade.uniforms.flash.value = 0; if (net) net.act({ t: 'menu' }); else menu(); }]]);
 }
 
 function onKey(code: string) {
-  if (code === 'Space' && phase === 'ready') start();
+  const k = recordings.length;
+  const mid = phase === 'play' || phase === 'ready' || phase === 'failed';
+  if (code === 'Space' && phase === 'ready') requestStart();
   else if (code === 'Enter' && phase === 'play') skipTurn();
-  else if (code === 'KeyR' && (phase === 'play' || phase === 'ready' || phase === 'failed')) { recordings = []; rewindFx(); ready(); }
-  else if (code === 'Backspace' && (phase === 'play' || phase === 'ready' || phase === 'failed')) retryLast();
+  else if (code === 'KeyR' && mid) act({ t: 'restart', k });
+  else if (code === 'Backspace' && mid && k > 0) act({ t: 'retry', k });
 }
 
 // ---------------------------------------------------------------- loop
@@ -237,19 +485,53 @@ let last = performance.now();
 const camBase = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
 const camLook = new THREE.Vector3();
 
-function tick(idle = false) {
-  if (world.tick < LOOP_TICKS) live[world.tick] = idle ? 0 : readInput();
-  step(world, [...recordings.map(r => r[world.tick]), live[world.tick]]);
-  if (phase === 'play' && (world.cleared || world.tick >= LOOP_TICKS) && !idle) endLoop();
+const stepWorld = () => step(world, [...recordings.map(r => r[world.tick]), live[world.tick]]);
+
+/** gamepad: the stick and A drive the character; in dialogs the d-pad moves between buttons and A presses one */
+function handlePad() {
+  const { bits, pressed } = pollPad();
+  padBits = bits;
+  for (const b of pressed) {
+    if (!panel.hidden) {
+      const btns = [...$('panel-buttons').querySelectorAll('button')];
+      if (!btns.length) continue;
+      const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+      if (b === 'down' || b === 'right') btns[(i + 1) % btns.length].focus();
+      else if (b === 'up' || b === 'left') btns[(i - 1 + btns.length) % btns.length].focus();
+      else if (b === 'a' || b === 'start') (btns[i] ?? btns[0]).click();
+      else if (b === 'b') btns.find(x => /뒤로|나가기|처음으로/.test(x.textContent ?? ''))?.click();
+    } else if (phase === 'play' && (b === 'y' || b === 'start')) skipTurn();
+  }
 }
 
 function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   const t = now / 1000;
+  handlePad();
+  if ((phase === 'play') !== touchShown) showTouch(touchShown = phase === 'play');
   if (phase === 'play') {
     acc += dt;
-    while (acc >= DT && phase === 'play') { tick(); acc -= DT; }
+    while (acc >= DT && phase === 'play') {
+      live[world.tick] = readInput();
+      pendingIn.push(live[world.tick]);
+      stepWorld();
+      acc -= DT;
+      if (pendingIn.length >= 6) flushInput(); // ~10 packets a second
+      if (world.cleared || world.tick >= LOOP_TICKS) submitEnd();
+    }
+  } else if (phase === 'watch') {
+    // replay the live player's inputs as they arrive; skip ahead if we fall behind
+    const s = streams.get(turnTag());
+    const have = s?.len ?? 0;
+    acc += dt;
+    const behind = have - world.tick > 30;
+    while (s && world.tick < have && world.tick < LOOP_TICKS && !world.cleared && (acc >= DT || (behind && have - world.tick > 6))) {
+      live[world.tick] = s.d[world.tick];
+      stepWorld();
+      acc = Math.max(0, acc - DT);
+    }
+    if (world.tick >= have) acc = 0;
   }
   for (let i = tweens.length - 1; i >= 0; i--) {
     const tw = tweens[i]; tw.t += dt;
@@ -258,7 +540,7 @@ function frame(now: number) {
     if (k >= 1) { tweens.splice(i, 1); tw.done?.(); }
   }
   draw(t, dt);
-  render(t);
+  render(t, dt);
   requestAnimationFrame(frame);
 }
 
@@ -301,7 +583,7 @@ function draw(t: number, dt: number) {
 
   // camera: a slow drift toward the live player, never losing the room
   const me = world.actors[world.actors.length - 1] ?? { x: 0, y: 0, z: 0 };
-  const active = phase === 'play' || phase === 'ready';
+  const active = phase === 'play' || phase === 'ready' || phase === 'watch' || phase === 'sent';
   const roomW = view?.def.size[0] ?? 14;
   const follow = active ? 0.18 : 0;
   const followX = active ? Math.min(0.7, Math.max(0.18, (roomW - 12) / roomW)) : 0; // long rooms pan sideways
@@ -311,15 +593,27 @@ function draw(t: number, dt: number) {
   camera.position.lerp(wantPos, Math.min(1, dt * 2.2));
   camLook.lerp(wantLook, Math.min(1, dt * 2.6));
   camera.lookAt(camLook);
+  if (view && view.shake > 0.002) {
+    const s = view.shake;
+    camera.position.add(new THREE.Vector3(Math.sin(t * 71) * s, Math.sin(t * 53 + 1) * s * 0.6, 0));
+    view.shake *= Math.exp(-dt * 6);
+  }
+  if (view && view.flash > 0.002 && active) {
+    grade.uniforms.flashColor.value.set(0.8, 0.88, 1);
+    grade.uniforms.flash.value = view.flash;
+    view.flash *= Math.exp(-dt * 8);
+    if (view.flash <= 0.002) grade.uniforms.flash.value = 0;
+  }
 
-  if (phase === 'play' || phase === 'ready') renderClock(1 - world.tick / LOOP_TICKS);
+  if (active) renderClock(1 - world.tick / LOOP_TICKS);
 }
 
 renderer.setAnimationLoop(null);
 scene.add(new THREE.AmbientLight(0x101020, 0.4));
 // read-only peek for testing in the browser console
-(window as unknown as { __game: () => unknown }).__game = () => ({ phase, roomIndex, recordings: recordings.length, world });
-menu();
+(window as unknown as { __game: () => unknown }).__game = () => ({ phase, roomIndex, recordings: recordings.length, world, mySeat, epoch, applied, startN });
+const joinCode = new URLSearchParams(location.search).get('code');
+if (joinCode && /^[A-Z]{4}$/.test(joinCode)) joinRoom(joinCode); else menu();
 // show the foyer behind the menu
 loadRoom(ROOMS[0]).then(v => {
   if (view) return;

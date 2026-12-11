@@ -137,6 +137,31 @@ const rooms: Room[] = [];
   });
 }
 
+// Dining hall — get on the serving lift before your past self steps on the plate: the bars close behind you
+{
+  const w = 16, d = 10;
+  const s = shell(w, d, { wall: 'right', a: -3.6, b: -2.0, y0: 2.4, y1: 4.6, depth: 1.2 });
+  rooms.push({
+    id: 'dining', name: '만찬장', subtitle: '먼저 올라탄 사람만 위로 간다',
+    size: [w, d], spawn: [-6, 0, 3.5], cam: cam(w, d),
+    solids: [...s.solids,
+      box('Table', [-5, 0, -1.2], [3, 0.8, 1.2]),
+      box('Sideboard', [-3, 0, -5], [1, 0.95, -4.4]),
+      box('Shaft_A', [6.0, 0, -4.1], [8, 2.6, -3.8]),
+      box('Shaft_B', [6.0, 0, -1.8], [8, 2.6, -1.5]),
+      box('Cabinet', [-7.9, 0, -4.9], [-6.7, 2.2, -4.2])],
+    plates: [box('Plate_A', [-4.6, 0.8, -0.5], [-3.6, 0.84, 0.5])],
+    levers: [],
+    lifts: [{ ...box('Lift', [6.2, -0.3, -3.8], [8, 0, -1.8]), rise: 2.4, speed: 1.2, by: ['Plate_A'] }],
+    doors: [
+      { ...box('Gate_Lift', [5.9, 0, -3.8], [6.1, 2.6, -1.8]), by: ['!Plate_A'], style: 'bars' },
+      { ...s.door, by: [], style: 'double' },
+    ],
+    exit: s.exit,
+    deco: [],
+  });
+}
+
 // 4. Basement — SPECIAL: blackout. Pull the lever, hold the plate in the alcove, ride the lift up
 {
   const w = 14, d = 9;
@@ -188,6 +213,99 @@ const rooms: Room[] = [];
     deco: [{ kind: 'lab' }],
   });
 }
+
+// Conservatory — SPECIAL: storm. Climb your past self to the planter; the plate up there lets the past walk out
+{
+  const w = 16, d = 10;
+  const s = shell(w, d, { wall: 'back', a: 3.2, b: 4.8, y0: 0, y1: 3.2, depth: 1.4 });
+  rooms.push({
+    id: 'conservatory', name: '달빛 온실', subtitle: '과거의 나를 내보내라', event: 'storm',
+    size: [w, d], spawn: [-6, 0, 3], cam: cam(w, d),
+    solids: [...s.solids,
+      box('Planter', [-3, 0, -5], [-1, 2.1, -3]),
+      box('Bed_A', [-7.8, 0, -4.8], [-5.6, 0.45, -1.6]),
+      box('Bed_B', [5.6, 0, 0.6], [7.8, 0.45, 4.4]),
+      box('Fountain', [0.6, 0, 0.8], [2.6, 0.6, 2.8])],
+    plates: [box('Plate_A', [-2.5, 2.1, -4.5], [-1.5, 2.14, -3.5])],
+    levers: [], lifts: [],
+    doors: [{ ...s.door, by: ['Plate_A'], style: 'double' }],
+    exit: s.exit,
+    deco: [],
+  });
+}
+
+// Attic — lend a shoulder: stand on the floor plate so someone can reach the one on the wardrobe
+{
+  const w = 14, d = 9;
+  const s = shell(w, d, { wall: 'right', a: 1.0, b: 2.6, y0: 0, y1: 3.0, depth: 1.2 });
+  rooms.push({
+    id: 'attic', name: '다락방', subtitle: '어깨를 빌려줘',
+    size: [w, d], spawn: [-5, 0, 2.5], cam: cam(w, d),
+    solids: [...s.solids,
+      box('Wardrobe', [-1, 0, -4.5], [1, 2.1, -3.3]),
+      box('Trunk', [-6.8, 0, -4.3], [-5.4, 0.7, -3.4]),
+      box('Crates', [3.4, 0, -4.4], [5.6, 1.2, -3.2]),
+      box('Rocking_Horse', [-6.6, 0, 0.6], [-5.4, 1.0, 1.4])],
+    plates: [
+      box('Plate_A', [-0.5, 0, -3.2], [0.5, 0.04, -2.2]),
+      box('Plate_B', [-0.5, 2.1, -4.3], [0.5, 2.14, -3.5]),
+    ],
+    levers: [], lifts: [],
+    doors: [{ ...s.door, by: ['Plate_A', 'Plate_B'], all: true, latch: true, style: 'double' }],
+    exit: s.exit,
+    deco: [],
+  });
+}
+
+// Ballroom — SPECIAL: waltz. The stage floor rises with the music; someone has to hold the door on the dance floor
+{
+  const w = 18, d = 10;
+  const s = shell(w, d, { wall: 'back', a: -1, b: 1, y0: 2.4, y1: 4.6, depth: 1.4 });
+  rooms.push({
+    id: 'ballroom', name: '무도회장', subtitle: '음악에 맞춰 오르내리는 무대', event: 'waltz',
+    size: [w, d], spawn: [-7, 0, 3], cam: cam(w, d),
+    solids: [...s.solids,
+      box('Stage_L', [-4, 0, -5], [-1, 2.4, -3]),
+      box('Stage_R', [1, 0, -5], [4, 2.4, -3]),
+      box('Piano', [-8.6, 0, -4.6], [-6.4, 1.0, -2.8]),
+      box('Column_A', [-5.4, 0, -1.4], [-4.8, 5, -0.8]),
+      box('Column_B', [4.8, 0, -1.4], [5.4, 5, -0.8])],
+    plates: [box('Plate_A', [6.0, 0, 2.0], [7.0, 0.04, 3.0])],
+    levers: [],
+    lifts: [{ ...box('Lift', [-1, -0.3, -5], [1, 0, -3]), rise: 2.4, speed: 1.6, by: ['~3'] }],
+    doors: [{ ...s.door, by: ['Plate_A'], style: 'double' }],
+    exit: s.exit,
+    deco: [],
+  });
+}
+
+// Clock tower — SPECIAL: bells. The gate on the landing only opens while the clock strikes (12-18 s)
+{
+  const w = 14, d = 10;
+  const s = shell(w, d, { wall: 'right', a: -4.0, b: -2.4, y0: 2.0, y1: 4.2, depth: 1.2 });
+  rooms.push({
+    id: 'clocktower', name: '시계탑', subtitle: '종이 울리는 동안만 열린다', event: 'bells',
+    size: [w, d], spawn: [-5, 0, 3], cam: cam(w, d),
+    solids: [...s.solids,
+      box('Step_1', [1, 0, -3.2], [2, 0.5, -1.4]),
+      box('Step_2', [2, 0, -3.2], [3, 1.0, -1.4]),
+      box('Step_3', [3, 0, -3.2], [4, 1.5, -1.4]),
+      box('Landing', [4, 0, -5], [7, 2.0, -1.4]),
+      box('Gear_Box', [-6.9, 0, -4.9], [-5.1, 1.4, -3.6])],
+    plates: [box('Plate_A', [-4.5, 0, 1.5], [-3.5, 0.04, 2.5])],
+    levers: [], lifts: [],
+    doors: [
+      { ...box('Gate_Clock', [5.8, 2.0, -5], [6.0, 4.4, -1.4]), by: ['@12-18'], style: 'portcullis' },
+      { ...s.door, by: ['Plate_A'], style: 'double' },
+    ],
+    exit: s.exit,
+    deco: [],
+  });
+}
+
+// keep the order the mansion is walked in: the secret lab is under the basement, so they come last
+const ORDER = ['foyer', 'corridor', 'dining', 'library', 'conservatory', 'attic', 'ballroom', 'clocktower', 'basement', 'lab'];
+rooms.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
 writeFileSync(new URL('../src/rooms.json', import.meta.url), JSON.stringify({ loopSeconds: 30, rooms }, null, 1));
 console.log(rooms.map(r => `${r.id}: ${r.solids.length} solids`).join('\n'));
