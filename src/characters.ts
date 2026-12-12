@@ -20,6 +20,7 @@ export function makeDoll(i: number): Doll {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
+  body.scale.setScalar(0.84); // top of the head at 1.0 m, the collision height, so whoever stands on it stands on hair, not inside it
   root.add(body);
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o; };
 
@@ -54,10 +55,10 @@ export function makeDoll(i: number): Doll {
     const blush = mesh(new THREE.CircleGeometry(0.035, 10), new THREE.MeshBasicMaterial({ color: 0xff8f8f, transparent: true, opacity: 0.35 }), s * 0.15, -0.08, 0.2);
     blush.rotation.y = s * 0.5; head.add(blush);
   }
-  if (i % 2 === 0) { // hat for half of them
-    head.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.025, 20), dark, 0, 0.17, 0));
-    head.add(mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.2, 18), dark, 0, 0.28, 0));
-    head.add(mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.04, 18), accent, 0, 0.21, 0));
+  if (i % 2 === 0) { // a low bowler for half of them: flat enough to stand on
+    head.add(mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.022, 24), dark, 0, 0.16, 0));
+    const crown = mesh(new THREE.SphereGeometry(0.2, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), dark, 0, 0.165, 0); crown.scale.y = 0.5; head.add(crown);
+    head.add(mesh(new THREE.CylinderGeometry(0.203, 0.203, 0.035, 20), accent, 0, 0.185, 0));
   }
 
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthWrite: false }));

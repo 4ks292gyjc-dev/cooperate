@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { renderer, camera, render, grade, bloom, BLOOM, scene } from './render.ts';
 import { makeDoll, setGhost, disposeDoll, COLORS, type Doll } from './characters.ts';
 import { loadRoom, animateRoom, disposeRoom, preload, type RoomView } from './room.ts';
-import { newWorld, step, ROOMS, DT, LOOP_TICKS, IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_JUMP, type World } from './sim.ts';
+import { newWorld, step, turnOrder, ROOMS, DT, MAX_LOOP_TICKS, loopTicks, IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_JUMP, type World } from './sim.ts';
 import { pollPad, padConnected } from './pad.ts';
 import { touchBits, showTouch, isTouch } from './touch.ts';
 import { connect, newCode, encodeInputs, decodeInputs, type Net, type NetEvents, type Member, type Action } from './net.ts';
@@ -39,17 +39,23 @@ let recordings: Uint8Array[] = [];
 let startN = 0;          // turns started so far this game; names the live input stream
 let turnOpen = false;
 let over = false;
+let seed = 0;
+let played: number[] = []; // turns each player has had this game
+let order: number[] = [];  // who plays each loop of this room
 const stats = { loops: 0, ticks: 0 };
 
-let live = new Uint8Array(LOOP_TICKS);
+let live = new Uint8Array(MAX_LOOP_TICKS);
 let world: World = newWorld(ROOMS[0], 1);
 let dolls: Doll[] = [];
 let view: RoomView | null = null;
 let eventDone = new Set<string>();
 const startRoom = Number(new URLSearchParams(location.search).get('room') ?? 0);
 
-/** which player plays loop k in this room (the starting player rotates each room) */
-const playerOf = (k: number) => (roomIndex + k) % players;
+/** which player plays loop k in this room: reshuffled every room so nobody is always left waiting */
+const playerOf = (k: number) => order[k % players];
+/** loops this room allows: everyone once, or more when the room needs more people than are playing */
+const maxLoops = () => Math.max(players, ROOMS[roomIndex]?.need ?? 2);
+const reorder = () => { order = turnOrder(players, played, seed, roomIndex); };
 
 // ---------------------------------------------------------------- online
 let net: Net | null = null;
@@ -63,13 +69,14 @@ const mine = (k = recordings.length) => !net || playerOf(k) === mySeat;
 let sentIn = 0, pendingIn: number[] = [];
 let pendingEnd: Action | null = null; // re-sent after a reconnect until the server has it
 
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 function act(a: Action) { if (net) net.act(a); else dispatch(a, -1); }
 
 function accept(a: Action, from: number): boolean {
   const owner = from < 0 || from === playerOf(recordings.length);
   switch (a.t) {
     case 'begin': return true;
-    case 'start': return !over && !turnOpen && a.n === startN && owner && recordings.length < players;
+    case 'start': return !over && !turnOpen && a.n === startN && owner && recordings.length < maxLoops();
     case 'end': case 'abort': return turnOpen && a.n === startN - 1 && owner;
     case 'retry': return a.k === recordings.length && recordings.length > 0 && (!turnOpen || owner);
     case 'restart': return a.k === recordings.length && (!turnOpen || owner);
@@ -80,7 +87,7 @@ function accept(a: Action, from: number): boolean {
 /** replays one finished turn; deterministic, so every client gets the same result */
 function simulate(inputs: Uint8Array) {
   const w = newWorld(ROOMS[roomIndex], recordings.length + 1);
-  while (w.tick < LOOP_TICKS && !w.cleared) step(w, [...recordings.map(r => r[w.tick]), inputs[w.tick]]);
+  while (w.tick < loopTicks(ROOMS[roomIndex]) && !w.cleared) step(w, [...recordings.map(r => r[w.tick]), inputs[w.tick]]);
   return w;
 }
 
@@ -89,6 +96,7 @@ function mutate(a: Action): World | null {
     case 'begin':
       players = a.players as number; roomIndex = (a.room as number) ?? 0; recordings = [];
       startN = 0; turnOpen = false; over = false; stats.loops = 0; stats.ticks = 0;
+      seed = (a.seed as number) ?? 0; played = Array(players).fill(0); reorder();
       return null;
     case 'start': startN++; turnOpen = true; return null;
     case 'abort': turnOpen = false; return null;
@@ -97,8 +105,8 @@ function mutate(a: Action): World | null {
     case 'end': {
       const inputs = decodeInputs(a.inputs as string);
       const w = simulate(inputs);
-      turnOpen = false; stats.loops++;
-      if (w.cleared) { stats.ticks += w.tick; roomIndex++; recordings = []; over = roomIndex >= ROOMS.length; }
+      turnOpen = false; stats.loops++; played[playerOf(recordings.length)]++;
+      if (w.cleared) { stats.ticks += w.tick; roomIndex++; recordings = []; over = roomIndex >= ROOMS.length; if (!over) reorder(); }
       else recordings.push(inputs);
       live = inputs;
       return w;
@@ -134,8 +142,7 @@ async function apply(a: Action, from: number) {
       if (roomIndex !== before.room) {
         phase = 'outro';
         if (over) { await ending(); break; }
-        titleCard('통과', ROOMS[before.room].name, `${before.k + 1}번째 차례, ${(w!.tick * DT).toFixed(1)}초`);
-        await new Promise(r => setTimeout(r, 1600));
+        await new Promise(r => setTimeout(r, 1200)); // a beat on the escape before the next room
         await enterRoom(roomIndex);
       } else { rewindFx(); ready(); }
       break;
@@ -178,9 +185,9 @@ const netEvents: NetEvents = {
   },
   input(tag, at, d) {
     let s = streams.get(tag);
-    if (!s) { streams.set(tag, s = { d: new Uint8Array(LOOP_TICKS), len: 0 }); if (streams.size > 4) streams.delete(streams.keys().next().value!); }
-    for (let i = 0; i < d.length && at + i < LOOP_TICKS; i++) s.d[at + i] = d[i];
-    if (at <= s.len) s.len = Math.max(s.len, Math.min(LOOP_TICKS, at + d.length));
+    if (!s) { streams.set(tag, s = { d: new Uint8Array(MAX_LOOP_TICKS), len: 0 }); if (streams.size > 4) streams.delete(streams.keys().next().value!); }
+    for (let i = 0; i < d.length && at + i < MAX_LOOP_TICKS; i++) s.d[at + i] = d[i];
+    if (at <= s.len) s.len = Math.max(s.len, Math.min(MAX_LOOP_TICKS, at + d.length));
   },
   status(st, why) {
     const el = $('net-status');
@@ -246,16 +253,16 @@ function renderKeys() {
 addEventListener('padchange', renderKeys);
 const hidePanel = () => { panel.hidden = true; };
 
-function titleCard(kicker: string, title: string, sub: string) {
+function titleCard(title: string) {
   const c = $('card');
   c.hidden = true; void c.offsetWidth; c.hidden = false;
-  $('card-kicker').textContent = kicker; $('card-title').textContent = title; $('card-sub').textContent = sub;
+  $('card-title').textContent = title;
 }
 
 const seatName = (p: number) => NAMES[p] + (net && p === mySeat ? ' (나)' : '');
 function renderTurns() {
   const k = recordings.length;
-  turns.replaceChildren(...Array.from({ length: players }, (_, i) => {
+  turns.replaceChildren(...Array.from({ length: maxLoops() }, (_, i) => {
     const p = playerOf(i);
     const el = document.createElement('div');
     const off = net && members.find(m => m.seat === p)?.online === false;
@@ -282,7 +289,7 @@ function renderClock(left: number) {
     `M60 60 L${hx.toFixed(2)} ${hy.toFixed(2)} A${R} ${R} 0 ${left > 0.5 ? 1 : 0} 1 60 10 Z`);
   const hand = $('clock-hand');
   hand.setAttribute('x2', String(60 + Math.sin(gone) * 46)); hand.setAttribute('y2', String(60 - Math.cos(gone) * 46));
-  $('time').textContent = String(Math.ceil(left * LOOP_TICKS * DT));
+  $('time').textContent = String(Math.ceil(left * loopTicks(ROOMS[roomIndex]) * DT));
   $('clock').classList.toggle('low', left < 0.2);
 }
 
@@ -332,9 +339,10 @@ function resetWorld() {
   for (const d of dolls) disposeDoll(d);
   const k = recordings.length;
   world = newWorld(ROOMS[roomIndex], k + 1);
+  prevSnap = null;
   dolls = world.actors.map((_, i) => makeDoll(playerOf(i)));
   dolls.forEach((d, i) => setGhost(d, i < k, COLORS[playerOf(i)]));
-  live = new Uint8Array(LOOP_TICKS);
+  live = new Uint8Array(MAX_LOOP_TICKS);
   renderTurns();
 }
 
@@ -343,14 +351,14 @@ function menu() {
   phase = 'menu';
   hud.hidden = true; turns.hidden = true;
   showPanel('2~4명 협동', '30초 전의 나',
-    '해가 막 진 저택에서 같은 30초가 되풀이됩니다. 한 명씩 차례로 움직이고, 앞사람은 유령이 되어 자기 30초를 그대로 반복해요. 유령을 발판 삼고 문을 붙잡게 해서 저택을 빠져나가세요.',
+    '해가 막 진 저택에서 같은 시간이 되풀이됩니다. 한 명씩 차례로 움직이고, 앞사람은 유령이 되어 자기 차례를 그대로 반복해요. 유령을 발판 삼고 문을 붙잡게 해서 저택을 빠져나가세요. 어려운 방일수록 차례가 길어집니다.',
     [['방 만들기', () => joinRoom(newCode())], ['코드로 참가', askCode], ['한 기기에서', localMenu]]);
   panel.classList.add('title');
 }
 
 function localMenu() {
   showPanel('한 기기에서', '몇 명이서 할까요?', '키보드나 패드 하나를 돌아가며 씁니다.',
-    [...[2, 3, 4].map(n => [`${n}명`, () => act({ t: 'begin', players: n, room: startRoom })] as [string, () => void]), ['뒤로', menu]]);
+    [...[2, 3, 4].map(n => [`${n}명`, () => act({ t: 'begin', players: n, room: startRoom, seed: newSeed() })] as [string, () => void]), ['뒤로', menu]]);
 }
 
 function askCode() {
@@ -380,7 +388,7 @@ function lobby() {
   const link = `${location.origin}${location.pathname}?code=${net!.code}`;
   showPanel('대기실', `${members.length}명 모였어요`,
     canStart ? '모두 모이면 아무나 시작을 눌러 주세요.' : '친구에게 코드나 링크를 보내 주세요. 2명부터 시작할 수 있어요.',
-    [...(canStart ? [['시작', () => net?.act({ t: 'begin', room: startRoom })] as [string, () => void]] : []),
+    [...(canStart ? [['시작', () => net?.act({ t: 'begin', room: startRoom, seed: newSeed() })] as [string, () => void]] : []),
       ['링크 복사', () => { void navigator.clipboard?.writeText(link); }], ['나가기', menu]], box);
 }
 
@@ -403,7 +411,7 @@ async function enterRoom(i: number) {
   $('room-no').innerHTML = ROOMS.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('');
   $('room-no').setAttribute('aria-label', `방 ${ROOMS.length}개 중 ${i + 1}번째`);
   $('room-name').textContent = def.name;
-  titleCard(`${i + 1}번째 방`, def.name, def.subtitle);
+  titleCard(def.name);
   await fade(0, 1.4);
   if (def.event) await runEvent(def.event);
   ready();
@@ -415,7 +423,7 @@ function ready() {
   renderClock(1);
   skipBtn.hidden = true;
   const k = recordings.length;
-  if (k >= players) {
+  if (k >= maxLoops()) {
     phase = 'failed';
     renderTurns();
     showPanel(ROOMS[roomIndex].name, '시간이 다 됐어요', '모든 차례가 끝났지만 아무도 빠져나가지 못했습니다.', [
@@ -426,8 +434,8 @@ function ready() {
   }
   phase = 'ready';
   const p = playerOf(k);
-  const ghosts = k === 0 ? '아직 유령이 없습니다. 뒷사람이 쓸 길을 만들어 주세요.' : `유령 ${k}명이 지난 30초를 그대로 반복합니다.`;
-  const where = `${ROOMS[roomIndex].name}, ${players}명 중 ${k + 1}번째 차례`;
+  const ghosts = k === 0 ? '아직 유령이 없습니다. 뒷사람이 쓸 길을 만들어 주세요.' : `유령 ${k}명이 지난 ${ROOMS[roomIndex].seconds}초를 그대로 반복합니다.`;
+  const where = `${ROOMS[roomIndex].name}, ${k + 1}번째 차례`;
   if (mine()) showPanel(where, seatName(p), ghosts, [['시작', requestStart]]);
   else showPanel(where, `${NAMES[p]} 차례`, `${ghosts}\n${NAMES[p]}이(가) 시작하면 함께 지켜봐요.`, []);
   $('panel-title').style.color = hex(COLORS[p]);
@@ -466,7 +474,7 @@ async function ending() {
   hud.hidden = true; turns.hidden = true;
   await tween(1.5, k => { grade.uniforms.flash.value = 1 - k * 0.6; });
   showPanel('', '저택을 빠져나왔습니다',
-    `${ROOMS.length}개의 방, ${stats.loops}번의 30초.\n실제로 흐른 시간 ${(stats.ticks * DT).toFixed(1)}초.`,
+    `${ROOMS.length}개의 방, ${stats.loops}번의 되감기.\n실제로 흐른 시간 ${(stats.ticks * DT).toFixed(1)}초.`,
     [['처음으로', () => { grade.uniforms.flash.value = 0; if (net) net.act({ t: 'menu' }); else menu(); }]]);
 }
 
@@ -485,7 +493,26 @@ let last = performance.now();
 const camBase = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
 const camLook = new THREE.Vector3();
 
-const stepWorld = () => step(world, [...recordings.map(r => r[world.tick]), live[world.tick]]);
+// the sim runs at 60 Hz but screens don't: remember the tick before so drawing can sit between the two
+let prevSnap: { pos: number[][]; lift: Record<string, number>; crates: World['crates'] } | null = null;
+const stepWorld = () => {
+  prevSnap = { pos: world.actors.map(a => [a.x, a.y, a.z]), lift: { ...world.lift }, crates: world.crates.map(c => ({ ...c })) };
+  step(world, [...recordings.map(r => r[world.tick]), live[world.tick]]);
+};
+
+/** the world as it looks `k` of the way from the previous tick to the current one */
+function between(k: number): World {
+  const p = prevSnap;
+  if (!p || p.pos.length !== world.actors.length) return world;
+  const actors = world.actors.map((a, i) => {
+    const q = p.pos[i];
+    if (Math.abs(q[0] - a.x) + Math.abs(q[1] - a.y) + Math.abs(q[2] - a.z) > 1) return a; // a respawn, not a move
+    return { ...a, x: q[0] + (a.x - q[0]) * k, y: q[1] + (a.y - q[1]) * k, z: q[2] + (a.z - q[2]) * k };
+  });
+  const lift = Object.fromEntries(Object.entries(world.lift).map(([id, v]) => [id, (p.lift[id] ?? v) + (v - (p.lift[id] ?? v)) * k]));
+  const crates = world.crates.map((c, i) => { const q = p.crates[i] ?? c; return { ...c, x: q.x + (c.x - q.x) * k, y: q.y + (c.y - q.y) * k, z: q.z + (c.z - q.z) * k }; });
+  return { ...world, actors, lift, crates };
+}
 
 /** gamepad: the stick and A drive the character; in dialogs the d-pad moves between buttons and A presses one */
 function handlePad() {
@@ -518,7 +545,7 @@ function frame(now: number) {
       stepWorld();
       acc -= DT;
       if (pendingIn.length >= 6) flushInput(); // ~10 packets a second
-      if (world.cleared || world.tick >= LOOP_TICKS) submitEnd();
+      if (world.cleared || world.tick >= loopTicks(world.room)) submitEnd();
     }
   } else if (phase === 'watch') {
     // replay the live player's inputs as they arrive; skip ahead if we fall behind
@@ -526,7 +553,7 @@ function frame(now: number) {
     const have = s?.len ?? 0;
     acc += dt;
     const behind = have - world.tick > 30;
-    while (s && world.tick < have && world.tick < LOOP_TICKS && !world.cleared && (acc >= DT || (behind && have - world.tick > 6))) {
+    while (s && world.tick < have && world.tick < loopTicks(world.room) && !world.cleared && (acc >= DT || (behind && have - world.tick > 6))) {
       live[world.tick] = s.d[world.tick];
       stepWorld();
       acc = Math.max(0, acc - DT);
@@ -547,7 +574,8 @@ function frame(now: number) {
 function draw(t: number, dt: number) {
   const k = recordings.length;
   const dark = view?.def.event === 'blackout';
-  world.actors.forEach((a, i) => {
+  const shown = phase === 'play' || phase === 'watch' ? between(Math.min(1, acc / DT)) : world;
+  shown.actors.forEach((a, i) => {
     const d = dolls[i];
     if (!d) return;
     const prev = d.root.position.clone();
@@ -579,10 +607,10 @@ function draw(t: number, dt: number) {
     }
   });
 
-  if (view) animateRoom(view, world, dt, t);
+  if (view) animateRoom(view, shown, dt, t);
 
   // camera: a slow drift toward the live player, never losing the room
-  const me = world.actors[world.actors.length - 1] ?? { x: 0, y: 0, z: 0 };
+  const me = shown.actors[shown.actors.length - 1] ?? { x: 0, y: 0, z: 0 };
   const active = phase === 'play' || phase === 'ready' || phase === 'watch' || phase === 'sent';
   const roomW = view?.def.size[0] ?? 14;
   const follow = active ? 0.18 : 0;
@@ -605,7 +633,7 @@ function draw(t: number, dt: number) {
     if (view.flash <= 0.002) grade.uniforms.flash.value = 0;
   }
 
-  if (active) renderClock(1 - world.tick / LOOP_TICKS);
+  if (active) renderClock(1 - world.tick / loopTicks(world.room));
 }
 
 renderer.setAnimationLoop(null);

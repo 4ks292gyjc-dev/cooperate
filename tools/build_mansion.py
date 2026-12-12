@@ -836,7 +836,7 @@ def passage_visual(b, room, floor_m, paper):
         if s["id"] != "Passage_Floor": B(b, "cap", (mn[0], H - 0.01, mn[2]), (mx[0], H + 0.04, mx[2]))
 
 def bx(room, sid):
-    s = next(x for x in room["solids"] + room["plates"] + room["levers"] + room["doors"] + room["lifts"] if x["id"] == sid)
+    s = next(x for x in room["solids"] + room["plates"] + room["levers"] + room["doors"] + room["lifts"] + room.get("crates", []) if x["id"] == sid)
     c, sz = s["c"], s["s"]
     return [c[i] - sz[i] / 2 for i in range(3)], [c[i] + sz[i] / 2 for i in range(3)]
 
@@ -849,7 +849,8 @@ def build_door(scene, room, d):
         if not d["by"]:
             return  # always-open doorway: just the frame (built with walls)
         w = (mx[0] - mn[0]) if along_x else (mx[2] - mn[2])
-        y0, y1 = mn[1], mx[1]
+        y0, y1 = mn[1], mx[1]; h = y1 - y0
+        panels = ((y0 + 0.09 * h, y0 + 0.45 * h), (y0 + 0.53 * h, y1 - 0.1 * h)); ky = y0 + 0.4 * h
         for side in (-1, 1):
             if along_x:
                 hx = mn[0] if side < 0 else mx[0]; hz = (mn[2] + mx[2]) / 2
@@ -857,42 +858,59 @@ def build_door(scene, room, d):
                 def leaf(b, hx=hx, side=side):
                     x0 = hx if side < 0 else hx - w / 2; x1 = x0 + w / 2
                     B(b, "wood_red", (x0 + 0.01, y0, mn[2] + 0.05), (x1 - 0.01, y1 - 0.02, mx[2] - 0.05), bevel=0.02)
-                    for k, (py0, py1) in enumerate(((0.25, 1.35), (1.55, y1 - 0.3))):
+                    for py0, py1 in panels:
                         molding_rect(b, "wood_red", ((x0 + x1) / 2, (py0 + py1) / 2, mx[2] - 0.05), x1 - x0 - 0.24, py1 - py0, (1, 0, 0), (0, 1, 0), (0, 0, 1), prof(P_PANEL, 0.08, 0.04))
                     hxk = x1 - 0.12 if side < 0 else x0 + 0.12
-                    sphere(b, "brass", (hxk, 1.1, mx[2] + 0.04), 0.05, (1, 1, 1), 10, 6)
-                    B(b, "brass", c=(hxk, 1.1, mx[2] + 0.01), s=(0.08, 0.22, 0.02), bevel=0.01)
+                    sphere(b, "brass", (hxk, ky, mx[2] + 0.04), 0.05, (1, 1, 1), 10, 6)
+                    B(b, "brass", c=(hxk, ky, mx[2] + 0.01), s=(0.08, 0.22, 0.02), bevel=0.01)
             else:
                 hz = mn[2] if side < 0 else mx[2]; hx = (mn[0] + mx[0]) / 2
                 pivot = (hx, y0, hz)
                 def leaf(b, hz=hz, side=side):
                     z0 = hz if side < 0 else hz - w / 2; z1 = z0 + w / 2
                     B(b, "wood_red", (mn[0] + 0.05, y0, z0 + 0.01), (mx[0] - 0.05, y1 - 0.02, z1 - 0.01), bevel=0.02)
-                    for py0, py1 in ((0.25, 1.35), (1.55, y1 - 0.3)):
+                    for py0, py1 in panels:
                         molding_rect(b, "wood_red", (mn[0] + 0.05, (py0 + py1) / 2, (z0 + z1) / 2), z1 - z0 - 0.24, py1 - py0, (0, 0, 1), (0, 1, 0), (-1, 0, 0), prof(P_PANEL, 0.08, 0.04))
                     hzk = z1 - 0.12 if side < 0 else z0 + 0.12
-                    sphere(b, "brass", (mn[0] - 0.04, 1.1, hzk), 0.05, (1, 1, 1), 10, 6)
+                    sphere(b, "brass", (mn[0] - 0.04, ky, hzk), 0.05, (1, 1, 1), 10, 6)
             part(scene, f"{did}__hinge{'L' if side < 0 else 'R'}", pivot, leaf)
-    elif style in ("portcullis", "bars"):
-        def grid(b):
-            span = (mn[2], mx[2]) if not along_x else (mn[0], mx[0])
-            n = int((span[1] - span[0]) / (0.28 if style == "portcullis" else 0.16))
+    elif style == "lattice":
+        # brass accordion gate, like an old service lift: folds toward the far post
+        span = (mn[0], mx[0]) if along_x else (mn[2], mx[2])
+        def pt(a, y): return (a, y, (mn[2] + mx[2]) / 2) if along_x else ((mn[0] + mx[0]) / 2, y, a)
+        def gate(b):
+            n = max(2, round((span[1] - span[0]) / 0.26)); rows = 5
+            bw = (span[1] - span[0]) / n; rh = (mx[1] - mn[1] - 0.24) / rows
+            ang = math.atan2(rh, bw); L = math.hypot(bw, rh)
             for k in range(n + 1):
-                p = span[0] + (span[1] - span[0]) * k / n
-                c = ((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, p) if not along_x else (p, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2)
-                cyl(b, "iron", (c[0], mn[1] + 0.12, c[2]), 0.03 if style == "bars" else 0.04, mx[1] - mn[1] - 0.12, 6)
-                lathe(b, "iron", (c[0], mn[1], c[2]), [(0.0, 0), (0.045, 0.12)], 6)  # spikes
-            for yy in ((0.5, 1.6, 2.7) if style == "portcullis" else (0.4, 2.6)):
-                c = ((mn[0] + mx[0]) / 2, mn[1] + yy, (mn[2] + mx[2]) / 2)
-                s = (0.07, 0.08, mx[2] - mn[2]) if not along_x else (mx[0] - mn[0], 0.08, 0.07)
-                B(b, "iron", c=c, s=s, bevel=0.01)
-        part(scene, f"{did}__lift", (mn[0], mn[1], mn[2]), grid)
-        # stone/iron housing above for portcullis
-        if style == "portcullis":
-            sb = Batch()
-            B(sb, "stone", (mn[0] - 0.15, mx[1], mn[2]), (mx[0] + 0.15, mx[1] + 0.35, mx[2]), bevel=0.03)
-            B(sb, "stone", (mn[0] - 0.2, 0, mn[2]), (mx[0] + 0.2, mx[1], mn[2] + 0.18), bevel=0.03)  # back post only: a front post would hide the room
-            sb.emit(scene, f"{did}_Housing")
+                cyl(b, "brass", pt(span[0] + k * bw, mn[1] + 0.06), 0.018, mx[1] - mn[1] - 0.12, 6)
+            for k in range(n):
+                for r in range(rows):
+                    c = pt(span[0] + (k + 0.5) * bw, mn[1] + 0.12 + (r + 0.5) * rh)
+                    for sg in (-1, 1):
+                        B(b, "brass", c=c, s=(L, 0.025, 0.012) if along_x else (0.012, 0.025, L), rot=(0, 0, sg * ang) if along_x else (sg * ang, 0, 0), bevel=0)
+            for yy in (mn[1] + 0.06, mx[1] - 0.06):
+                a0, a1 = pt(span[0], yy), pt(span[1], yy)
+                B(b, "brass", [min(a0[i], a1[i]) - (0.03 if i != 1 else 0.03) for i in range(3)], [max(a0[i], a1[i]) + 0.03 for i in range(3)], bevel=0.01)
+            for a_ in (span[0], span[1]): sphere(b, "brass", pt(a_, mx[1] + 0.02), 0.04, (1, 1, 1), 8, 6)
+        part(scene, f"{did}__fold", pt(span[1], mn[1]), gate)
+        sb = Batch()  # fixed track the gate hangs from
+        t0, t1 = pt(span[0], mx[1] + 0.06), pt(span[1], mx[1] + 0.06)
+        B(sb, "iron", [min(t0[i], t1[i]) - 0.05 for i in range(3)], [max(t0[i], t1[i]) + 0.05 for i in range(3)], bevel=0.01)
+        sb.emit(scene, f"{did}_Track")
+    elif style == "cellar":
+        # single plank door with iron straps, hinged on its left post
+        hz = (mn[2] + mx[2]) / 2
+        def planks(b):
+            n = 5; w = (mx[0] - mn[0]) / n
+            for k in range(n):
+                B(b, "wood_mid", (mn[0] + k * w + 0.005, mn[1], mn[2] + 0.06), (mn[0] + (k + 1) * w - 0.005, mx[1] - 0.03 - (k % 2) * 0.02, mx[2] - 0.06), bevel=0.012)
+            for yy in (0.35, 1.25, 2.05):
+                B(b, "iron", (mn[0] + 0.03, mn[1] + yy, mx[2] - 0.06), (mx[0] - 0.08, mn[1] + yy + 0.08, mx[2] - 0.035), bevel=0.006)
+                for k in range(5): sphere(b, "iron", (mn[0] + 0.12 + k * (mx[0] - mn[0] - 0.3) / 4, mn[1] + yy + 0.04, mx[2] - 0.03), 0.018, (1, 1, 0.6), 6, 4)
+            torus(b, "iron", (mx[0] - 0.22, mn[1] + 1.0, mx[2] - 0.02), 0.07, 0.012, "z", 16, 5)
+            cyl(b, "iron", (mx[0] - 0.22, mn[1] + 1.07, mx[2] - 0.05), 0.025, 0.04, 8, axis="z")
+        part(scene, f"{did}__hingeL", (mn[0], mn[1], hz), planks)
     elif style == "shelf":
         hx, hz = d["hinge"]
         def shelf(b):
@@ -962,6 +980,68 @@ def build_lever(scene, room, l):
         sphere(b, "velvet", (wx - 0.12, 1.3 + 0.6, cz), 0.08, (1, 1, 1), 10, 6)
     part(scene, f"{l['id']}__pivot", (wx - 0.12, 1.3, cz), handle)
     light(scene, "warm", (wx - 0.4, 2.1, cz), 1.5, 3, (1.0, 0.5, 0.2))
+
+def slat_box(b, mn, mx, m="wood_mid", post="wood_dark"):
+    """Slatted crate: corner posts, gapped side boards, a closed lid you can stand on."""
+    n = 4; h = mx[1] - mn[1] - 0.06
+    for k in range(n):
+        y = mn[1] + 0.03 + k * h / n
+        B(b, m, (mn[0] + 0.02, y, mn[2] + 0.02), (mx[0] - 0.02, y + h / n - 0.035, mx[2] - 0.02), bevel=0.008)
+    for x in (mn[0], mx[0] - 0.08):
+        for z in (mn[2], mx[2] - 0.08): B(b, post, (x, mn[1], z), (x + 0.08, mx[1], z + 0.08), bevel=0.01)
+    for k in range(3):
+        z0 = mn[2] + k * (mx[2] - mn[2]) / 3
+        B(b, m, (mn[0], mx[1] - 0.04, z0 + 0.008), (mx[0], mx[1], z0 + (mx[2] - mn[2]) / 3 - 0.008), bevel=0.006)
+
+def build_crate(scene, room, c):
+    mn, mx = bx(room, c["id"])
+    cx, cz = (mn[0] + mx[0]) / 2, (mn[2] + mx[2]) / 2
+    style = c["style"]
+    def wheels(b, m="iron", r=0.06):
+        for x in (mn[0] + 0.12, mx[0] - 0.12):
+            for z in (mn[2] + 0.12, mx[2] - 0.12):
+                cyl(b, m, (x, mn[1] + r, z), r, 0.04, 12, axis="x")
+                B(b, m, c=(x, mn[1] + r * 1.6, z), s=(0.05, r * 1.2, 0.05), bevel=0.005)
+    def body(b):
+        if style == "trolley":  # library book trolley on castors
+            y0 = mn[1] + 0.12
+            B(b, "wood_dark", (mn[0], mx[1] - 0.05, mn[2]), mx, bevel=0.015)
+            for yy in (y0, y0 + 0.36):
+                B(b, "wood_dark", (mn[0] + 0.03, yy, mn[2] + 0.03), (mx[0] - 0.03, yy + 0.04, mx[2] - 0.03), bevel=0.008)
+                book_row(b, mn[0] + 0.08, mx[0] - 0.08, yy + 0.04, cz, mx[2] - mn[2] - 0.15, along="x", seed=int(yy * 10))
+            for x in (mn[0] + 0.02, mx[0] - 0.06):
+                for z in (mn[2] + 0.02, mx[2] - 0.06): B(b, "wood_dark", (x, y0, z), (x + 0.04, mx[1], z + 0.04), bevel=0.006)
+            for z in (mn[2] + 0.04, mx[2] - 0.04): B(b, "brass", (mn[0], mx[1] - 0.12, z - 0.01), (mx[0], mx[1] - 0.1, z + 0.01), bevel=0)
+            wheels(b, "brass", 0.055)
+        elif style == "potting":  # gardener's slatted crate
+            slat_box(b, mn, mx)
+            B(b, "black", c=(cx, mx[1] + 0.002, cz), s=(mx[0] - mn[0] - 0.3, 0.003, 0.08), bevel=0)  # stencilled mark
+        elif style == "crate":  # spare-parts crate with iron corners
+            slat_box(b, mn, mx)
+            for x in (mn[0] - 0.005, mx[0] - 0.1):
+                for z in (mn[2] - 0.005, mx[2] - 0.1):
+                    for y in (mn[1], mx[1] - 0.1): B(b, "iron", (x, y, z), (x + 0.105, y + 0.1, z + 0.105), bevel=0.01)
+        elif style == "trunk":  # steamer trunk: flat lid so the top is where you stand
+            rbox(b, "wood_mid", mn, (mx[0], mx[1] - 0.18, mx[2]), 0.03)
+            rbox(b, "wood_mid", (mn[0] - 0.015, mx[1] - 0.18, mn[2] - 0.015), (mx[0] + 0.015, mx[1], mx[2] + 0.015), 0.04, puff=0.01)
+            for x in (mn[0] + 0.2, cx, mx[0] - 0.2):
+                B(b, "brass", (x - 0.03, mn[1] + 0.02, mn[2] - 0.02), (x + 0.03, mx[1] + 0.005, mx[2] + 0.02), bevel=0.006)
+            B(b, "brass", c=(cx, mx[1] - 0.2, mx[2] + 0.025), s=(0.12, 0.14, 0.02), bevel=0.005)
+            for x in (mn[0] - 0.03, mx[0] + 0.03): torus(b, "iron", (x, mx[1] - 0.3, cz), 0.06, 0.01, "x", 12, 4)
+        elif style == "weight":  # cast-iron clock counterweight
+            B(b, "iron", mn, mx, bevel=0.06, seg=3)
+            for y in (mn[1] + 0.18, mx[1] - 0.18): B(b, "brass", (mn[0] - 0.01, y - 0.03, mn[2] - 0.01), (mx[0] + 0.01, y + 0.03, mx[2] + 0.01), bevel=0.01)
+            torus(b, "iron", (cx, mx[1] + 0.09, cz), 0.1, 0.022, "z", 16, 6)
+            B(b, "iron", c=(cx, mx[1] + 0.01, cz), s=(0.16, 0.03, 0.1), bevel=0.01)
+            B(b, "brass", c=(cx, (mn[1] + mx[1]) / 2, mx[2] + 0.006), s=(0.3, 0.16, 0.01), bevel=0.004)
+        elif style == "cart":  # lab equipment cart
+            B(b, "steel", (mn[0], mn[1] + 0.14, mn[2]), mx, bevel=0.04, seg=2)
+            for k in range(6):
+                x0 = mn[0] + k * (mx[0] - mn[0]) / 6
+                B(b, "hazard" if k % 2 == 0 else "black", (x0, mx[1] - 0.16, mx[2] - 0.004), (x0 + (mx[0] - mn[0]) / 6, mx[1] - 0.08, mx[2] + 0.004), bevel=0)
+            for z in (mn[2] - 0.004, mx[2] - 0.004): B(b, "black", (cx - 0.15, mn[1] + 0.35, z), (cx + 0.15, mn[1] + 0.38, z + 0.008), bevel=0)
+            wheels(b, "black", 0.07)
+    part(scene, f"{c['id']}__crate", (cx, mn[1], cz), body)
 
 def build_lift(scene, room, lf):
     mn, mx = bx(room, lf["id"])
@@ -1087,9 +1167,24 @@ def deco_corridor(b, scene, room):
     mn, mx = bx(room, "Side_Table")
     table(b, mn, mx); candlestick(b, (mn[0] + mx[0]) / 2, 0.9, (mn[2] + mx[2]) / 2)
     B(b, "rug", c=(0, 0.012, 0.0), s=(19, 0.02, 1.6))
-    for x in (-9.0, -4.8, -0.0, 4.2, 8.8):
-        if abs(x) > 0.5: sconce(b, scene, x, 2.5, -2.48, 0, 1)
-    portrait(b, -4.8, 3.0, -2.5, 0.8, 1.0); portrait(b, 4.2, 3.0, -2.5, 0.8, 1.0); portrait(b, 8.8 - 0.01, 3.0, -2.5, 0.6, 0.8)
+    for x in (-9.0, -4.8, 2.0, 7.0):
+        sconce(b, scene, x, 2.5, -2.48, 0, 1)
+    portrait(b, -4.8, 3.0, -2.5, 0.8, 1.0); portrait(b, 2.0, 3.0, -2.5, 0.8, 1.0); portrait(b, 8.8 - 0.01, 3.0, -2.5, 0.6, 0.8)
+    for pid in ("A", "B"):
+        for part_ in ("Back", "Front", "Top"):
+            s = next(x for x in room["solids"] if x["id"] == f"Partition_{pid}_{part_}")
+            dress = part_ != "Top"
+            for inner in ("x-", "x+"):
+                wall_visual(b, s, "paper_red", (), wains=dress, cap=inner == "x-", inner=inner if dress else None)
+        mn, mx = bx(room, f"Partition_{pid}_Top")
+        for sg in (-1, 1): door_frame(b, -1.1, 1.1, 0, 3.0, mn[0] if sg < 0 else mx[0], "x", sg)
+    # one chain over two pulleys ties the doors together: as one opens, the other is drawn shut
+    for x in (-0.5, 4.5):
+        cyl(b, "brass", (x, H - 0.45, -1.6), 0.16, 0.06, 20, axis="z")
+        cyl(b, "iron", (x, H - 0.45, -1.6), 0.03, 0.4, 8, axis="z")
+        B(b, "iron", c=(x, H - 0.25, -1.6), s=(0.05, 0.4, 0.05))
+    for y in (H - 0.29, H - 0.61):
+        tube(b, "iron", [(-0.5, y, -1.56), (1.0, y - 0.12, -1.56), (3.0, y - 0.12, -1.56), (4.5, y, -1.56)], 0.018, 5)
     portrait(b, -9.85, 2.8, 0, 1.0, 1.3, nx=1, nz=0)
     sheet_blob(b, (8.0, 0, 1.4), (9.3, 1.1, 2.4), seed=5)
     light(scene, "fill", (0, 3.5, 2), 3, 22, (0.5, 0.55, 0.9))
@@ -1143,8 +1238,8 @@ def deco_basement(b, scene, room):
         x = -w / 2 + 1 + k * (w - 2) / 6
         B(b, "wood_mid", (x - 0.15, H - 0.45, -d / 2), (x + 0.15, H - 0.05, -d / 2 + 0.9), bevel=0.03)
     mn, mx = bx(room, "Alcove_Side"); B(b, "brick", mn, mx)
-    for sid in ("Alcove_FrontA", "Alcove_FrontB", "Alcove_Top"): B(b, "brick", *bx(room, sid))
-    B(b, "rune", (-5.4, 3.02, -1.47), (-4.1, 3.08, -1.43))
+    for sid in ("Alcove_FrontA", "Alcove_FrontB", "Alcove_Top", "Alcove_Lintel"): B(b, "brick", *bx(room, sid))
+    B(b, "wood_dark", (-5.55, 2.4, -1.15), (-3.95, 2.58, -1.08), bevel=0.02)  # timber lintel
     mn, mx = bx(room, "Barrels")
     for k, (x, z) in enumerate(((-6.5, 2.6), (-5.85, 2.7), (-6.45, 3.4), (-5.8, 3.5), (-6.5, 4.1))):
         lathe(b, "wood_mid", (x, 0, z), [(0.28, 0), (0.33, 0.3), (0.35, 0.55), (0.33, 0.8), (0.28, 1.1)], 16)
@@ -1398,12 +1493,6 @@ def deco_attic(b, scene, room):
         molding_rect(b, "wood_red", (cxk, 0.42, mx[2]), (mx[0] - mn[0]) / 2 - 0.12, 0.45, (1, 0, 0), (0, 1, 0), (0, 0, 1), prof(P_PANEL, 0.06, 0.03))
         sphere(b, "brass", (cxk + (0.32 if k == 0 else -0.32), 1.1, mx[2] + 0.03), 0.02, (1, 1, 1), 8, 6)
     B(b, "trim", (mn[0], 0, mn[2]), (mx[0], 0.12, mx[2] + 0.03), bevel=0.01, seg=2)
-    mn, mx = bx(room, "Trunk")
-    rbox(b, "wood_mid", mn, (mx[0], mx[1] - 0.2, mx[2]), 0.03)
-    cyl(b, "wood_mid", ((mn[0] + mx[0]) / 2, mx[1] - 0.28, (mn[2] + mx[2]) / 2), (mx[2] - mn[2]) / 2 * 0.98, mx[0] - mn[0], 24, axis="x")
-    for x in (mn[0] + 0.2, mx[0] - 0.2, (mn[0] + mx[0]) / 2):
-        torus(b, "brass", (x, mx[1] - 0.28, (mn[2] + mx[2]) / 2), (mx[2] - mn[2]) / 2 + 0.005, 0.012, "x", 24, 4)
-    B(b, "brass", c=((mn[0] + mx[0]) / 2, mx[1] - 0.25, mx[2] + 0.01), s=(0.12, 0.14, 0.02), bevel=0.005)
     mn, mx = bx(room, "Crates")
     for (a, c_) in (((mn[0], 0, mn[2]), (mn[0] + 1.1, 0.75, mx[2])), ((mn[0] + 1.1, 0, mn[2] + 0.1), (mx[0], 0.65, mx[2] - 0.1)), ((mn[0] + 0.2, 0.75, mn[2] + 0.15), (mn[0] + 0.95, 1.2, mx[2] - 0.15))):
         B(b, "wood_mid", a, c_, bevel=0.01, seg=2)
@@ -1496,7 +1585,7 @@ def deco_clocktower(b, scene, room):
     B(b, "iron", mn, mx, bevel=0.02, seg=3)
     for k in range(3): B(b, "brass", c=((mn[0] + mx[0]) / 2, 0.3 + k * 0.4, mx[2] + 0.005), s=(mx[0] - mn[0] - 0.1, 0.03, 0.01), bevel=0)
     cyl(b, "iron", (-6.0, mx[1], mx[2] - 0.3), 0.05, 0.4, 8)
-    for sid in ("Step_1", "Step_2", "Step_3", "Landing"):
+    for sid in ("Landing",):
         mn, mx = bx(room, sid)
         B(b, "stone", mn, (mx[0], mx[1] - 0.06, mx[2]), bevel=0.02, seg=2)
         B(b, "marble", (mn[0] - 0.02, mx[1] - 0.06, mn[2]), (mx[0], mx[1], mx[2] + 0.04), bevel=0.02, seg=3)
@@ -1519,7 +1608,7 @@ def deco_clocktower(b, scene, room):
     fx_part(scene, "FX_pendulum", (-2.2, 1.25, -4.6), pendulum, swing=0.22)
     B(b, "wood_dark", (-3.0, 1.2, -4.98), (-1.4, 1.3, -4.4), bevel=0.01, seg=2)
     portrait(b, -6.85, 2.6, 1.2, 0.8, 1.0, nx=1, nz=0)
-    B(b, "rug", c=(-3.5, 0.012, 2.0), s=(4.0, 0.02, 2.6), bevel=0)
+    B(b, "rug", c=(-2.4, 0.012, 2.2), s=(3.2, 0.02, 2.2), bevel=0)
     for x, z in ((-0.5, 1.0), (3.5, 2.5)):
         cyl(b, "black", (x, 3.7, z), 0.006, 1.3, 4)
         sphere(b, "bulb", (x, 3.62, z), 0.06, (1, 1.3, 1), 10, 8)
@@ -1541,6 +1630,7 @@ def build_room(room):
     for p in room["plates"]: build_plate(sc, room, p, PLATE_STYLE[room["id"]])
     for l in room["levers"]: build_lever(sc, room, l)
     for lf in room["lifts"]: build_lift(sc, room, lf)
+    for c in room.get("crates", []): build_crate(sc, room, c)
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, room["id"] + ".gltf")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE", use_active_scene=True,

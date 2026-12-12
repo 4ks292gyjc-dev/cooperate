@@ -1,10 +1,10 @@
 {
- "loopSeconds": 30,
  "rooms": [
   {
    "id": "foyer",
    "name": "현관홀",
-   "subtitle": "누군가는 남아서 문을 붙잡아야 한다",
+   "seconds": 30,
+   "need": 2,
    "size": [
     14,
     10
@@ -228,6 +228,7 @@
    ],
    "levers": [],
    "lifts": [],
+   "crates": [],
    "doors": [
     {
      "id": "Door_Exit",
@@ -286,7 +287,8 @@
   {
    "id": "corridor",
    "name": "긴 복도",
-   "subtitle": "놓아야 열리는 문도 있다",
+   "seconds": 35,
+   "need": 2,
    "size": [
     20,
     5
@@ -504,6 +506,84 @@
       0.9,
       0.5
      ]
+    },
+    {
+     "id": "Partition_A_Back",
+     "c": [
+      -0.5,
+      2.5,
+      -1.8
+     ],
+     "s": [
+      0.3,
+      5,
+      1.4
+     ]
+    },
+    {
+     "id": "Partition_A_Front",
+     "c": [
+      -0.5,
+      2.5,
+      1.8
+     ],
+     "s": [
+      0.3,
+      5,
+      1.4
+     ]
+    },
+    {
+     "id": "Partition_A_Top",
+     "c": [
+      -0.5,
+      4,
+      0
+     ],
+     "s": [
+      0.3,
+      2,
+      2.2
+     ]
+    },
+    {
+     "id": "Partition_B_Back",
+     "c": [
+      4.5,
+      2.5,
+      -1.8
+     ],
+     "s": [
+      0.3,
+      5,
+      1.4
+     ]
+    },
+    {
+     "id": "Partition_B_Front",
+     "c": [
+      4.5,
+      2.5,
+      1.8
+     ],
+     "s": [
+      0.3,
+      5,
+      1.4
+     ]
+    },
+    {
+     "id": "Partition_B_Top",
+     "c": [
+      4.5,
+      4,
+      0
+     ],
+     "s": [
+      0.3,
+      2,
+      2.2
+     ]
     }
    ],
    "plates": [
@@ -523,40 +603,41 @@
    ],
    "levers": [],
    "lifts": [],
+   "crates": [],
    "doors": [
     {
-     "id": "Gate_A",
+     "id": "Door_A",
      "c": [
       -0.5,
-      1.65,
+      1.5,
       0
      ],
      "s": [
-      0.2,
-      3.3,
-      5
+      0.3,
+      3,
+      2.2
      ],
      "by": [
       "Plate_A"
      ],
-     "style": "portcullis"
+     "style": "double"
     },
     {
-     "id": "Gate_B",
+     "id": "Door_B",
      "c": [
       4.5,
-      1.65,
+      1.5,
       0
      ],
      "s": [
-      0.2,
-      3.3,
-      5
+      0.3,
+      3,
+      2.2
      ],
      "by": [
       "!Plate_A"
      ],
-     "style": "portcullis"
+     "style": "double"
     },
     {
      "id": "Door_Exit",
@@ -605,7 +686,8 @@
   {
    "id": "dining",
    "name": "만찬장",
-   "subtitle": "먼저 올라탄 사람만 위로 간다",
+   "seconds": 40,
+   "need": 2,
    "size": [
     16,
     10
@@ -855,9 +937,9 @@
     {
      "id": "Plate_A",
      "c": [
-      -4.1,
-      0.82,
-      0
+      -1.1,
+      0.02,
+      -3.7
      ],
      "s": [
       1,
@@ -867,6 +949,7 @@
     }
    ],
    "levers": [],
+   "crates": [],
    "lifts": [
     {
      "id": "Lift",
@@ -903,7 +986,7 @@
      "by": [
       "!Plate_A"
      ],
-     "style": "bars"
+     "style": "lattice"
     },
     {
      "id": "Door_Exit",
@@ -939,7 +1022,8 @@
   {
    "id": "library",
    "name": "서재",
-   "subtitle": "누군가의 머리를 밟고 올라서라",
+   "seconds": 45,
+   "need": 2,
    "size": [
     14,
     10
@@ -1254,9 +1338,9 @@
     {
      "id": "Plate_A",
      "c": [
-      2.5,
+      -5.25,
       0.02,
-      -1.4
+      -0.45
      ],
      "s": [
       1.1,
@@ -1267,6 +1351,22 @@
    ],
    "levers": [],
    "lifts": [],
+   "crates": [
+    {
+     "id": "Trolley",
+     "c": [
+      -1.5,
+      0.45,
+      -1.5
+     ],
+     "s": [
+      1,
+      0.9,
+      0.8
+     ],
+     "style": "trolley"
+    }
+   ],
    "doors": [
     {
      "id": "Door_Shelf",
@@ -1344,8 +1444,9 @@
   {
    "id": "conservatory",
    "name": "달빛 온실",
-   "subtitle": "과거의 나를 내보내라",
    "event": "storm",
+   "seconds": 40,
+   "need": 2,
    "size": [
     16,
     10
@@ -1582,6 +1683,22 @@
    ],
    "levers": [],
    "lifts": [],
+   "crates": [
+    {
+     "id": "Potting_Crate",
+     "c": [
+      -2,
+      0.45,
+      1.5
+     ],
+     "s": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "style": "potting"
+    }
+   ],
    "doors": [
     {
      "id": "Door_Exit",
@@ -1619,7 +1736,8 @@
   {
    "id": "attic",
    "name": "다락방",
-   "subtitle": "어깨를 빌려줘",
+   "seconds": 45,
+   "need": 2,
    "size": [
     14,
     9
@@ -1800,19 +1918,6 @@
      ]
     },
     {
-     "id": "Trunk",
-     "c": [
-      -6.1,
-      0.35,
-      -3.85
-     ],
-     "s": [
-      1.4,
-      0.7,
-      0.9
-     ]
-    },
-    {
      "id": "Crates",
      "c": [
       4.5,
@@ -1843,9 +1948,9 @@
     {
      "id": "Plate_A",
      "c": [
-      0,
+      -5.6,
       0.02,
-      -2.7
+      -1.1
      ],
      "s": [
       1,
@@ -1869,6 +1974,22 @@
    ],
    "levers": [],
    "lifts": [],
+   "crates": [
+    {
+     "id": "Trunk",
+     "c": [
+      -5.5,
+      0.35,
+      -2.55
+     ],
+     "s": [
+      1.4,
+      0.7,
+      0.9
+     ],
+     "style": "trunk"
+    }
+   ],
    "doors": [
     {
      "id": "Door_Exit",
@@ -1909,8 +2030,9 @@
   {
    "id": "ballroom",
    "name": "무도회장",
-   "subtitle": "음악에 맞춰 오르내리는 무대",
    "event": "waltz",
+   "seconds": 50,
+   "need": 3,
    "size": [
     18,
     10
@@ -2169,9 +2291,36 @@
       0.04,
       1
      ]
+    },
+    {
+     "id": "Plate_B",
+     "c": [
+      2.5,
+      2.42,
+      -4
+     ],
+     "s": [
+      1,
+      0.04,
+      1
+     ]
+    },
+    {
+     "id": "Plate_C",
+     "c": [
+      -2.5,
+      2.42,
+      -4
+     ],
+     "s": [
+      1,
+      0.04,
+      1
+     ]
     }
    ],
    "levers": [],
+   "crates": [],
    "lifts": [
     {
      "id": "Lift",
@@ -2206,8 +2355,12 @@
       0.3
      ],
      "by": [
-      "Plate_A"
+      "Plate_A",
+      "Plate_B",
+      "Plate_C"
      ],
+     "all": true,
+     "latch": true,
      "style": "double"
     }
    ],
@@ -2229,8 +2382,9 @@
   {
    "id": "clocktower",
    "name": "시계탑",
-   "subtitle": "종이 울리는 동안만 열린다",
    "event": "bells",
+   "seconds": 50,
+   "need": 4,
    "size": [
     14,
     10
@@ -2411,45 +2565,6 @@
      ]
     },
     {
-     "id": "Step_1",
-     "c": [
-      1.5,
-      0.25,
-      -2.3
-     ],
-     "s": [
-      1,
-      0.5,
-      1.8
-     ]
-    },
-    {
-     "id": "Step_2",
-     "c": [
-      2.5,
-      0.5,
-      -2.3
-     ],
-     "s": [
-      1,
-      1,
-      1.8
-     ]
-    },
-    {
-     "id": "Step_3",
-     "c": [
-      3.5,
-      0.75,
-      -2.3
-     ],
-     "s": [
-      1,
-      1.5,
-      1.8
-     ]
-    },
-    {
      "id": "Landing",
      "c": [
       5.5,
@@ -2480,9 +2595,23 @@
     {
      "id": "Plate_A",
      "c": [
-      -4,
+      -6.4,
       0.02,
       2
+     ],
+     "s": [
+      1,
+      0.04,
+      1
+     ],
+     "weighted": true
+    },
+    {
+     "id": "Plate_B",
+     "c": [
+      5,
+      0.02,
+      3
      ],
      "s": [
       1,
@@ -2493,24 +2622,38 @@
    ],
    "levers": [],
    "lifts": [],
-   "doors": [
+   "crates": [
     {
-     "id": "Gate_Clock",
+     "id": "Weight",
      "c": [
-      5.9,
-      3.2,
-      -3.2
+      -3,
+      0.5,
+      2
      ],
      "s": [
-      0.2,
-      2.4,
-      3.6
+      1,
+      1,
+      1
      ],
-     "by": [
-      "@12-18"
-     ],
-     "style": "portcullis"
+     "heavy": 3,
+     "style": "weight"
     },
+    {
+     "id": "Parts_Crate",
+     "c": [
+      0.95,
+      0.45,
+      -2.55
+     ],
+     "s": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "style": "crate"
+    }
+   ],
+   "doors": [
     {
      "id": "Door_Exit",
      "c": [
@@ -2524,8 +2667,11 @@
       1.6
      ],
      "by": [
-      "Plate_A"
+      "Plate_A",
+      "Plate_B",
+      "@20-26"
      ],
+     "all": true,
      "style": "double"
     }
    ],
@@ -2547,8 +2693,9 @@
   {
    "id": "basement",
    "name": "지하실",
-   "subtitle": "불이 꺼지면 서로의 등불만이 남는다",
    "event": "blackout",
+   "seconds": 50,
+   "need": 3,
    "size": [
     14,
     9
@@ -2768,6 +2915,19 @@
      ]
     },
     {
+     "id": "Alcove_Lintel",
+     "c": [
+      -4.75,
+      2.7,
+      -1.3
+     ],
+     "s": [
+      1.3,
+      0.6,
+      0.3
+     ]
+    },
+    {
      "id": "Alcove_Top",
      "c": [
       -4.675,
@@ -2833,8 +2993,22 @@
       0.04,
       1.1
      ]
+    },
+    {
+     "id": "Plate_B",
+     "c": [
+      -0.7,
+      0.02,
+      -0.3
+     ],
+     "s": [
+      1,
+      0.04,
+      1
+     ]
     }
    ],
+   "crates": [],
    "levers": [
     {
      "id": "Lever_A",
@@ -2866,27 +3040,29 @@
      "rise": 2.8,
      "speed": 1.2,
      "by": [
-      "Plate_A"
-     ]
+      "Plate_A",
+      "Plate_B"
+     ],
+     "all": true
     }
    ],
    "doors": [
     {
-     "id": "Gate_Alcove",
+     "id": "Door_Cellar",
      "c": [
       -4.75,
-      1.5,
+      1.2,
       -1.3
      ],
      "s": [
       1.3,
-      3,
+      2.4,
       0.3
      ],
      "by": [
       "Lever_A"
      ],
-     "style": "bars"
+     "style": "cellar"
     },
     {
      "id": "Door_Exit",
@@ -2926,8 +3102,9 @@
   {
    "id": "lab",
    "name": "비밀 실험실",
-   "subtitle": "두 개의 스위치, 한 번의 순간",
    "event": "surge",
+   "seconds": 50,
+   "need": 4,
    "size": [
     16,
     10
@@ -3199,10 +3376,52 @@
       0.04,
       1
      ]
+    },
+    {
+     "id": "Plate_C",
+     "c": [
+      -5.1,
+      0.02,
+      -1.7
+     ],
+     "s": [
+      1,
+      0.04,
+      1
+     ]
+    },
+    {
+     "id": "Plate_D",
+     "c": [
+      3.5,
+      0.02,
+      -1.5
+     ],
+     "s": [
+      1,
+      0.04,
+      1
+     ]
     }
    ],
    "levers": [],
    "lifts": [],
+   "crates": [
+    {
+     "id": "Cart",
+     "c": [
+      -3,
+      0.45,
+      0.45
+     ],
+     "s": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "style": "cart"
+    }
+   ],
    "doors": [
     {
      "id": "Door_Exit",
@@ -3218,7 +3437,9 @@
      ],
      "by": [
       "Plate_A",
-      "Plate_B"
+      "Plate_B",
+      "Plate_C",
+      "Plate_D"
      ],
      "all": true,
      "latch": true,

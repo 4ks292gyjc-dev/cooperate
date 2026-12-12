@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { scene, makeDust } from './render.ts';
-import { LOOP_TICKS, TICK_HZ, type RoomDef, type World } from './sim.ts';
+import { loopTicks, TICK_HZ, type RoomDef, type World } from './sim.ts';
 
 const loader = new GLTFLoader();
 const cache = new Map<string, Promise<THREE.Group>>();
@@ -85,17 +85,18 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
   const ease = (cur: number, target: number, k: number) => cur + (target - cur) * k;
   for (const door of def.doors) {
     const id = door.id;
-    const L = get(`${id}__hingeL`), R = get(`${id}__hingeR`), lift = get(`${id}__lift`), swing = get(`${id}__swing`), slide = get(`${id}__slide`);
+    const L = get(`${id}__hingeL`), R = get(`${id}__hingeR`), lift = get(`${id}__lift`), swing = get(`${id}__swing`), slide = get(`${id}__slide`), fold = get(`${id}__fold`);
     const along = door.s[0] > door.s[2];
     let v = 0;
     const base = { lift: lift?.position.y ?? 0, slideX: slide?.position.x ?? 0, slideZ: slide?.position.z ?? 0 };
     anim.push((world, dt) => {
-      v = ease(v, world.open[id] ? 1 : 0, Math.min(1, dt * (door.style === 'portcullis' || door.style === 'bars' ? 3 : 4)));
+      v = ease(v, world.open[id] ? 1 : 0, Math.min(1, dt * 4));
       // leaves swing away from the room, into the passage
       if (L) L.rotation.y = v * Math.PI * 0.55;
       if (R) R.rotation.y = -v * Math.PI * 0.55;
       if (lift) lift.position.y = base.lift + v * (door.s[1] - 0.2);
       if (swing) swing.rotation.y = -v * Math.PI / 2;
+      if (fold) along ? (fold.scale.x = 1 - 0.82 * v) : (fold.scale.z = 1 - 0.82 * v);
       if (slide) along ? (slide.position.x = base.slideX + v * door.s[0]) : (slide.position.z = base.slideZ + v * door.s[2]);
     });
   }
@@ -107,6 +108,11 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
   for (const l of def.levers) {
     const o = get(`${l.id}__pivot`); if (!o) continue;
     anim.push(world => { o.rotation.z = ease(o.rotation.z, world.on[l.id] ? -1.1 : 0.6, 0.2); });
+  }
+  for (const [i, c] of def.crates.entries()) {
+    const o = get(`${c.id}__crate`); if (!o) continue;
+    const p0 = o.position.clone(), y0 = c.c[1] - c.s[1] / 2;
+    anim.push(world => { const k = world.crates[i]; o.position.set(p0.x + k.x - c.c[0], p0.y + k.y - y0, p0.z + k.z - c.c[2]); });
   }
   for (const lf of def.lifts) {
     const o = get(`${lf.id}__lift`); if (!o) continue;
@@ -141,7 +147,7 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
       const ringing = sec >= s0 && sec < s1;
       for (const [o, v] of spin) o.rotation.z += v * dt * (ringing ? 3 : 1);
       for (const [o, a] of swing) o.rotation.z = Math.sin(t * (a > 0.15 ? 2.2 : 3.1)) * a * (ringing && a < 0.15 ? 4 : 1);
-      const f = world.tick / LOOP_TICKS;
+      const f = world.tick / loopTicks(def);
       for (const [o, h] of hands) o.rotation.z = h === 'm' ? -f * Math.PI * 2 : -(7 / 12 + f / 12) * Math.PI * 2;
       if (ringing && world.tick % TICK_HZ === 0 && (world.tick / TICK_HZ - s0) % 2 === 0) view.shake = Math.max(view.shake, 0.12);
     });

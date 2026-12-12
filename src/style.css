@@ -56,9 +56,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------- room title card: the one orchestrated moment ---------- */
 #card { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; animation: card 3.4s ease forwards; text-shadow: 0 2px 24px rgba(0,0,0,.9); }
-#card-kicker { margin: 0; font-size: 15px; color: var(--slate); }
 #card-title { margin: 6px 0 10px; font-family: var(--display); font-weight: 400; font-size: clamp(48px, 9vw, 104px); line-height: 1; }
-#card-sub { margin: 0; font-size: 17px; }
 @keyframes card { 0% { opacity: 0; transform: translateY(8px); filter: blur(6px); } 20% { opacity: 1; transform: none; filter: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- dialog: a pane of glass on the left, the room stays visible ---------- */

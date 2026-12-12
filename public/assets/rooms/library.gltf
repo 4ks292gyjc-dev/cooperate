@@ -46,7 +46,8 @@
 				42,
 				43,
 				44,
-				45
+				45,
+				53
 			]
 		}
 	],
@@ -112,7 +113,7 @@
 					0.9
 				]
 			},
-			"name":"L_fill_6",
+			"name":"L_fill_6.001",
 			"translation":[
 				0,
 				3.5,
@@ -138,7 +139,7 @@
 				"power":0,
 				"dist":0
 			},
-			"name":"L_moon_0.002",
+			"name":"L_moon_0.003",
 			"translation":[
 				-3.5,
 				2.799999952316284,
@@ -151,7 +152,7 @@
 				"power":0,
 				"dist":0
 			},
-			"name":"L_moon_1.002",
+			"name":"L_moon_1.003",
 			"translation":[
 				-0.4000000059604645,
 				2.9000000953674316,
@@ -169,7 +170,7 @@
 					0.45
 				]
 			},
-			"name":"L_warm_2.001",
+			"name":"L_warm_2.002",
 			"translation":[
 				8.199999809265137,
 				4.599999904632568,
@@ -182,7 +183,7 @@
 				"power":9,
 				"dist":11
 			},
-			"name":"L_warm_4.002",
+			"name":"L_warm_4.003",
 			"translation":[
 				-1.5,
 				4.5,
@@ -195,7 +196,7 @@
 				"power":3,
 				"dist":4
 			},
-			"name":"L_warm_5.002",
+			"name":"L_warm_5.003",
 			"translation":[
 				6,
 				3,
@@ -204,27 +205,27 @@
 		},
 		{
 			"mesh":8,
-			"name":"Plate_A_brass.001"
+			"name":"Plate_A_brass.002"
 		},
 		{
 			"mesh":9,
-			"name":"Plate_A_wood_mid"
+			"name":"Plate_A_wood_mid.001"
 		},
 		{
 			"children":[
 				16,
 				17
 			],
-			"name":"Plate_A.002",
+			"name":"Plate_A.003",
 			"translation":[
-				2.5,
+				-5.25,
 				0,
-				-1.399999976158142
+				-0.44999998807907104
 			]
 		},
 		{
 			"mesh":10,
-			"name":"Static_black.002"
+			"name":"Static_black.003"
 		},
 		{
 			"mesh":11,
@@ -244,15 +245,15 @@
 		},
 		{
 			"mesh":15,
-			"name":"Static_brass.002"
+			"name":"Static_brass.003"
 		},
 		{
 			"mesh":16,
-			"name":"Static_canvas.002"
+			"name":"Static_canvas.003"
 		},
 		{
 			"mesh":17,
-			"name":"Static_cap.002"
+			"name":"Static_cap.003"
 		},
 		{
 			"mesh":18,
@@ -260,23 +261,23 @@
 		},
 		{
 			"mesh":19,
-			"name":"Static_flame.002"
+			"name":"Static_flame.003"
 		},
 		{
 			"mesh":20,
-			"name":"Static_floor_wood.002"
+			"name":"Static_floor_wood.003"
 		},
 		{
 			"mesh":21,
-			"name":"Static_glass.002"
+			"name":"Static_glass.003"
 		},
 		{
 			"mesh":22,
-			"name":"Static_iron.001"
+			"name":"Static_iron.003"
 		},
 		{
 			"mesh":23,
-			"name":"Static_marble_dark.001"
+			"name":"Static_marble_dark.002"
 		},
 		{
 			"mesh":24,
@@ -288,15 +289,15 @@
 		},
 		{
 			"mesh":26,
-			"name":"Static_rug.002"
+			"name":"Static_rug.003"
 		},
 		{
 			"mesh":27,
-			"name":"Static_skin.002"
+			"name":"Static_skin.003"
 		},
 		{
 			"mesh":28,
-			"name":"Static_sky.002"
+			"name":"Static_sky.003"
 		},
 		{
 			"mesh":29,
@@ -304,11 +305,11 @@
 		},
 		{
 			"mesh":30,
-			"name":"Static_trim.002"
+			"name":"Static_trim.003"
 		},
 		{
 			"mesh":31,
-			"name":"Static_velvet.002"
+			"name":"Static_velvet.003"
 		},
 		{
 			"mesh":32,
@@ -316,11 +317,11 @@
 		},
 		{
 			"mesh":33,
-			"name":"Static_wax.002"
+			"name":"Static_wax.003"
 		},
 		{
 			"mesh":34,
-			"name":"Static_wood_dark.002"
+			"name":"Static_wood_dark.003"
 		},
 		{
 			"mesh":35,
@@ -328,15 +329,57 @@
 		},
 		{
 			"mesh":36,
-			"name":"Static_wood_red"
+			"name":"Static_wood_red.001"
+		},
+		{
+			"mesh":37,
+			"name":"Trolley__crate_book_a"
+		},
+		{
+			"mesh":38,
+			"name":"Trolley__crate_book_b"
+		},
+		{
+			"mesh":39,
+			"name":"Trolley__crate_book_c"
+		},
+		{
+			"mesh":40,
+			"name":"Trolley__crate_book_d"
+		},
+		{
+			"mesh":41,
+			"name":"Trolley__crate_brass"
+		},
+		{
+			"mesh":42,
+			"name":"Trolley__crate_wood_dark"
+		},
+		{
+			"mesh":43,
+			"name":"Trolley__crate_wood_red"
+		},
+		{
+			"children":[
+				46,
+				47,
+				48,
+				49,
+				50,
+				51,
+				52
+			],
+			"name":"Trolley__crate",
+			"translation":[
+				-1.5,
+				0,
+				-1.5
+			]
 		}
 	],
 	"materials":[
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_book_a",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -351,9 +394,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_book_b",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -368,9 +408,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_book_c",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -385,9 +422,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_book_d",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -402,9 +436,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_brass",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -418,9 +449,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_trim",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -435,9 +463,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_wood_dark",
 			"normalTexture":{
 				"index":0
@@ -454,9 +479,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_wood_red",
 			"normalTexture":{
 				"index":3
@@ -479,9 +501,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_wood_mid",
 			"normalTexture":{
 				"index":6
@@ -498,9 +517,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_black",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -515,9 +531,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_canvas",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -532,9 +545,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_cap",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -558,9 +568,6 @@
 				"KHR_materials_emissive_strength":{
 					"emissiveStrength":5
 				}
-			},
-			"extras":{
-				"blenderkit":{}
 			},
 			"name":"M_ember",
 			"pbrMetallicRoughness":{
@@ -586,9 +593,6 @@
 					"emissiveStrength":4
 				}
 			},
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_flame",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -603,9 +607,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_floor_wood",
 			"normalTexture":{
 				"index":9
@@ -623,9 +624,6 @@
 		{
 			"alphaMode":"BLEND",
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_glass",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -640,9 +638,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_iron",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -657,9 +652,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_marble_dark",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -674,9 +666,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_paper",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -691,9 +680,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_paper_green",
 			"normalTexture":{
 				"index":12
@@ -710,9 +696,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_rug",
 			"normalTexture":{
 				"index":15
@@ -729,9 +712,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_skin",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -754,9 +734,6 @@
 			"emissiveTexture":{
 				"index":18
 			},
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_sky",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -771,9 +748,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_stone",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -788,9 +762,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_velvet",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -805,9 +776,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_velvet_green",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -822,9 +790,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_wax",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -840,7 +805,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Door_Shelf__swing_book_a.006",
+			"name":"Door_Shelf__swing_book_a",
 			"primitives":[
 				{
 					"attributes":{
@@ -854,7 +819,7 @@
 			]
 		},
 		{
-			"name":"Door_Shelf__swing_book_b.006",
+			"name":"Door_Shelf__swing_book_b",
 			"primitives":[
 				{
 					"attributes":{
@@ -868,7 +833,7 @@
 			]
 		},
 		{
-			"name":"Door_Shelf__swing_book_c.006",
+			"name":"Door_Shelf__swing_book_c",
 			"primitives":[
 				{
 					"attributes":{
@@ -882,7 +847,7 @@
 			]
 		},
 		{
-			"name":"Door_Shelf__swing_book_d.006",
+			"name":"Door_Shelf__swing_book_d",
 			"primitives":[
 				{
 					"attributes":{
@@ -896,7 +861,7 @@
 			]
 		},
 		{
-			"name":"Door_Shelf__swing_brass.001",
+			"name":"Door_Shelf__swing_brass",
 			"primitives":[
 				{
 					"attributes":{
@@ -910,7 +875,7 @@
 			]
 		},
 		{
-			"name":"Door_Shelf__swing_trim.006",
+			"name":"Door_Shelf__swing_trim",
 			"primitives":[
 				{
 					"attributes":{
@@ -924,7 +889,7 @@
 			]
 		},
 		{
-			"name":"Door_Shelf__swing_wood_dark.006",
+			"name":"Door_Shelf__swing_wood_dark",
 			"primitives":[
 				{
 					"attributes":{
@@ -938,7 +903,7 @@
 			]
 		},
 		{
-			"name":"Door_Shelf__swing_wood_red.006",
+			"name":"Door_Shelf__swing_wood_red",
 			"primitives":[
 				{
 					"attributes":{
@@ -952,7 +917,7 @@
 			]
 		},
 		{
-			"name":"Plate_A_brass.018",
+			"name":"Plate_A_brass.002",
 			"primitives":[
 				{
 					"attributes":{
@@ -966,7 +931,7 @@
 			]
 		},
 		{
-			"name":"Plate_A_wood_mid.009",
+			"name":"Plate_A_wood_mid.001",
 			"primitives":[
 				{
 					"attributes":{
@@ -980,7 +945,7 @@
 			]
 		},
 		{
-			"name":"Static_black.039",
+			"name":"Static_black.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -994,7 +959,7 @@
 			]
 		},
 		{
-			"name":"Static_book_a.007",
+			"name":"Static_book_a",
 			"primitives":[
 				{
 					"attributes":{
@@ -1008,7 +973,7 @@
 			]
 		},
 		{
-			"name":"Static_book_b.007",
+			"name":"Static_book_b",
 			"primitives":[
 				{
 					"attributes":{
@@ -1022,7 +987,7 @@
 			]
 		},
 		{
-			"name":"Static_book_c.007",
+			"name":"Static_book_c",
 			"primitives":[
 				{
 					"attributes":{
@@ -1036,7 +1001,7 @@
 			]
 		},
 		{
-			"name":"Static_book_d.007",
+			"name":"Static_book_d",
 			"primitives":[
 				{
 					"attributes":{
@@ -1050,7 +1015,7 @@
 			]
 		},
 		{
-			"name":"Static_brass.040",
+			"name":"Static_brass.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1064,7 +1029,7 @@
 			]
 		},
 		{
-			"name":"Static_canvas.024",
+			"name":"Static_canvas.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1078,7 +1043,7 @@
 			]
 		},
 		{
-			"name":"Static_cap.040",
+			"name":"Static_cap.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1092,7 +1057,7 @@
 			]
 		},
 		{
-			"name":"Static_ember.006",
+			"name":"Static_ember",
 			"primitives":[
 				{
 					"attributes":{
@@ -1106,7 +1071,7 @@
 			]
 		},
 		{
-			"name":"Static_flame.024",
+			"name":"Static_flame.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1120,7 +1085,7 @@
 			]
 		},
 		{
-			"name":"Static_floor_wood.027",
+			"name":"Static_floor_wood.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1134,7 +1099,7 @@
 			]
 		},
 		{
-			"name":"Static_glass.040",
+			"name":"Static_glass.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1148,7 +1113,7 @@
 			]
 		},
 		{
-			"name":"Static_iron.031",
+			"name":"Static_iron.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1162,7 +1127,7 @@
 			]
 		},
 		{
-			"name":"Static_marble_dark.017",
+			"name":"Static_marble_dark.002",
 			"primitives":[
 				{
 					"attributes":{
@@ -1176,7 +1141,7 @@
 			]
 		},
 		{
-			"name":"Static_paper.022",
+			"name":"Static_paper.001",
 			"primitives":[
 				{
 					"attributes":{
@@ -1190,7 +1155,7 @@
 			]
 		},
 		{
-			"name":"Static_paper_green.006",
+			"name":"Static_paper_green",
 			"primitives":[
 				{
 					"attributes":{
@@ -1204,7 +1169,7 @@
 			]
 		},
 		{
-			"name":"Static_rug.025",
+			"name":"Static_rug.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1218,7 +1183,7 @@
 			]
 		},
 		{
-			"name":"Static_skin.030",
+			"name":"Static_skin.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1232,7 +1197,7 @@
 			]
 		},
 		{
-			"name":"Static_sky.034",
+			"name":"Static_sky.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1246,7 +1211,7 @@
 			]
 		},
 		{
-			"name":"Static_stone.015",
+			"name":"Static_stone.001",
 			"primitives":[
 				{
 					"attributes":{
@@ -1260,7 +1225,7 @@
 			]
 		},
 		{
-			"name":"Static_trim.040",
+			"name":"Static_trim.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1274,7 +1239,7 @@
 			]
 		},
 		{
-			"name":"Static_velvet.034",
+			"name":"Static_velvet.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1288,7 +1253,7 @@
 			]
 		},
 		{
-			"name":"Static_velvet_green.015",
+			"name":"Static_velvet_green.001",
 			"primitives":[
 				{
 					"attributes":{
@@ -1302,7 +1267,7 @@
 			]
 		},
 		{
-			"name":"Static_wax.024",
+			"name":"Static_wax.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1316,7 +1281,7 @@
 			]
 		},
 		{
-			"name":"Static_wood_dark.027",
+			"name":"Static_wood_dark.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -1330,7 +1295,7 @@
 			]
 		},
 		{
-			"name":"Static_wood_mid.014",
+			"name":"Static_wood_mid",
 			"primitives":[
 				{
 					"attributes":{
@@ -1344,7 +1309,7 @@
 			]
 		},
 		{
-			"name":"Static_wood_red.009",
+			"name":"Static_wood_red.001",
 			"primitives":[
 				{
 					"attributes":{
@@ -1353,6 +1318,104 @@
 						"TEXCOORD_0":144
 					},
 					"indices":145,
+					"material":7
+				}
+			]
+		},
+		{
+			"name":"Trolley__crate_book_a",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":146,
+						"NORMAL":147,
+						"TEXCOORD_0":148
+					},
+					"indices":149,
+					"material":0
+				}
+			]
+		},
+		{
+			"name":"Trolley__crate_book_b",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":150,
+						"NORMAL":151,
+						"TEXCOORD_0":152
+					},
+					"indices":153,
+					"material":1
+				}
+			]
+		},
+		{
+			"name":"Trolley__crate_book_c",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":154,
+						"NORMAL":155,
+						"TEXCOORD_0":156
+					},
+					"indices":157,
+					"material":2
+				}
+			]
+		},
+		{
+			"name":"Trolley__crate_book_d",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":158,
+						"NORMAL":159,
+						"TEXCOORD_0":160
+					},
+					"indices":149,
+					"material":3
+				}
+			]
+		},
+		{
+			"name":"Trolley__crate_brass",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":161,
+						"NORMAL":162,
+						"TEXCOORD_0":163
+					},
+					"indices":164,
+					"material":4
+				}
+			]
+		},
+		{
+			"name":"Trolley__crate_wood_dark",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":165,
+						"NORMAL":166,
+						"TEXCOORD_0":167
+					},
+					"indices":168,
+					"material":6
+				}
+			]
+		},
+		{
+			"name":"Trolley__crate_wood_red",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":169,
+						"NORMAL":170,
+						"TEXCOORD_0":171
+					},
+					"indices":157,
 					"material":7
 				}
 			]
@@ -1439,67 +1502,67 @@
 	"images":[
 		{
 			"mimeType":"image/jpeg",
-			"name":"dark_wood_n",
+			"name":"dark_wood_n.jpg",
 			"uri":"../tex/dark_wood_n.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"dark_wood_c",
+			"name":"dark_wood_c.jpg",
 			"uri":"../tex/dark_wood_c.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"dark_wood_r",
+			"name":"dark_wood_r.jpg",
 			"uri":"../tex/dark_wood_r.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"wood_floor_n",
+			"name":"wood_floor_n.jpg",
 			"uri":"../tex/wood_floor_n.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"wood_floor_c",
+			"name":"wood_floor_c.jpg",
 			"uri":"../tex/wood_floor_c.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"wood_floor_r",
+			"name":"wood_floor_r.jpg",
 			"uri":"../tex/wood_floor_r.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"paper_green_n",
+			"name":"paper_green_n.jpg",
 			"uri":"../tex/paper_green_n.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"paper_green_c",
+			"name":"paper_green_c.jpg",
 			"uri":"../tex/paper_green_c.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"paper_green_r",
+			"name":"paper_green_r.jpg",
 			"uri":"../tex/paper_green_r.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"rug_n",
+			"name":"rug_n.jpg",
 			"uri":"../tex/rug_n.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"rug_c",
+			"name":"rug_c.jpg",
 			"uri":"../tex/rug_c.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"rug_r",
+			"name":"rug_r.jpg",
 			"uri":"../tex/rug_r.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"sky_c",
+			"name":"sky_c.jpg",
 			"uri":"../tex/sky_c.jpg"
 		}
 	],
@@ -1781,12 +1844,12 @@
 			"componentType":5126,
 			"count":224,
 			"max":[
-				0.49000000953674316,
+				0.48999977111816406,
 				0.041000038385391235,
-				0.4899999499320984
+				0.4899999797344208
 			],
 			"min":[
-				-0.49000000953674316,
+				-0.48999977111816406,
 				0.03499996289610863,
 				-0.49000000953674316
 			],
@@ -1815,14 +1878,14 @@
 			"componentType":5126,
 			"count":288,
 			"max":[
-				0.5499999523162842,
+				0.5500001907348633,
 				0.035000041127204895,
-				0.5400000214576721
+				0.5399999618530273
 			],
 			"min":[
-				-0.5499999523162842,
-				-4.0164877646020614e-08,
-				-0.5399999618530273
+				-0.5500001907348633,
+				-4.016488475144797e-08,
+				-0.5400000214576721
 			],
 			"type":"VEC3"
 		},
@@ -2749,6 +2812,232 @@
 			"componentType":5123,
 			"count":29484,
 			"type":"SCALAR"
+		},
+		{
+			"bufferView":146,
+			"componentType":5126,
+			"count":576,
+			"max":[
+				0.2019892930984497,
+				0.8545036315917969,
+				0.3250000476837158
+			],
+			"min":[
+				-0.41999995708465576,
+				0.15999996662139893,
+				-0.3250001072883606
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":147,
+			"componentType":5126,
+			"count":576,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":148,
+			"componentType":5126,
+			"count":576,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":149,
+			"componentType":5123,
+			"count":1944,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":150,
+			"componentType":5126,
+			"count":192,
+			"max":[
+				0.10052168369293213,
+				0.511483371257782,
+				0.3250000476837158
+			],
+			"min":[
+				-0.3016695976257324,
+				0.15999996662139893,
+				-0.3250000774860382
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":151,
+			"componentType":5126,
+			"count":192,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":152,
+			"componentType":5126,
+			"count":192,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":153,
+			"componentType":5123,
+			"count":648,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":154,
+			"componentType":5126,
+			"count":288,
+			"max":[
+				0.4086031913757324,
+				0.8796460628509521,
+				0.32500001788139343
+			],
+			"min":[
+				-0.17489337921142578,
+				0.5199999809265137,
+				-0.3250001072883606
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":155,
+			"componentType":5126,
+			"count":288,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":156,
+			"componentType":5126,
+			"count":288,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":157,
+			"componentType":5123,
+			"count":972,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":158,
+			"componentType":5126,
+			"count":576,
+			"max":[
+				0.4198344945907593,
+				0.8635244369506836,
+				0.3250000476837158
+			],
+			"min":[
+				-0.41999995708465576,
+				0.15999998152256012,
+				-0.3250001072883606
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":159,
+			"componentType":5126,
+			"count":576,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":160,
+			"componentType":5126,
+			"count":576,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":161,
+			"componentType":5126,
+			"count":1376,
+			"max":[
+				0.5,
+				0.8296991586685181,
+				0.3699999451637268
+			],
+			"min":[
+				-0.5,
+				-2.1139410222303923e-08,
+				-0.37000006437301636
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":162,
+			"componentType":5126,
+			"count":1376,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":163,
+			"componentType":5126,
+			"count":1376,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":164,
+			"componentType":5123,
+			"count":3264,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":165,
+			"componentType":5126,
+			"count":672,
+			"max":[
+				0.5,
+				0.8999999761581421,
+				0.3999999165534973
+			],
+			"min":[
+				-0.5,
+				0.1199999749660492,
+				-0.40000003576278687
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":166,
+			"componentType":5126,
+			"count":672,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":167,
+			"componentType":5126,
+			"count":672,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":168,
+			"componentType":5123,
+			"count":2268,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":169,
+			"componentType":5126,
+			"count":288,
+			"max":[
+				0.350866436958313,
+				0.7828301787376404,
+				0.3250000476837158
+			],
+			"min":[
+				-0.3933955430984497,
+				0.15999996662139893,
+				-0.3250001072883606
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":170,
+			"componentType":5126,
+			"count":288,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":171,
+			"componentType":5126,
+			"count":288,
+			"type":"VEC2"
 		}
 	],
 	"bufferViews":[
@@ -3627,6 +3916,162 @@
 			"byteLength":58968,
 			"byteOffset":5529560,
 			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":6912,
+			"byteOffset":5588528,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6912,
+			"byteOffset":5595440,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4608,
+			"byteOffset":5602352,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3888,
+			"byteOffset":5606960,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":2304,
+			"byteOffset":5610848,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2304,
+			"byteOffset":5613152,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1536,
+			"byteOffset":5615456,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1296,
+			"byteOffset":5616992,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":3456,
+			"byteOffset":5618288,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3456,
+			"byteOffset":5621744,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2304,
+			"byteOffset":5625200,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1944,
+			"byteOffset":5627504,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":6912,
+			"byteOffset":5629448,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6912,
+			"byteOffset":5636360,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4608,
+			"byteOffset":5643272,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":16512,
+			"byteOffset":5647880,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":16512,
+			"byteOffset":5664392,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":11008,
+			"byteOffset":5680904,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6528,
+			"byteOffset":5691912,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":8064,
+			"byteOffset":5698440,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8064,
+			"byteOffset":5706504,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":5376,
+			"byteOffset":5714568,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4536,
+			"byteOffset":5719944,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":3456,
+			"byteOffset":5724480,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3456,
+			"byteOffset":5727936,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2304,
+			"byteOffset":5731392,
+			"target":34962
 		}
 	],
 	"samplers":[
@@ -3637,7 +4082,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":5588528,
+			"byteLength":5733696,
 			"uri":"library.bin"
 		}
 	]

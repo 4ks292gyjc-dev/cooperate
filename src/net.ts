@@ -1,4 +1,4 @@
-import { LOOP_TICKS } from './sim.ts';
+import { MAX_LOOP_TICKS } from './sim.ts';
 
 // Socket to a room on the Cloudflare worker (server/worker.ts). Reconnects on its own;
 // the server answers every (re)join with `hello`, carrying the whole action log.
@@ -62,7 +62,7 @@ export type Net = ReturnType<typeof connect>;
 // inputs are 5-bit masks, one byte per tick
 export const encodeInputs = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 export const decodeInputs = (s: string) => {
-  const out = new Uint8Array(LOOP_TICKS);
+  const out = new Uint8Array(MAX_LOOP_TICKS);
   const b = atob(s);
   for (let i = 0; i < Math.min(b.length, out.length); i++) out[i] = b.charCodeAt(i) & 31;
   return out;

@@ -314,9 +314,6 @@
 	"materials":[
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_brass",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -330,9 +327,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_wood_red",
 			"normalTexture":{
 				"index":0
@@ -355,9 +349,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_marble",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -382,9 +373,6 @@
 					"emissiveStrength":1.2000000476837158
 				}
 			},
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_rune",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -399,9 +387,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_black",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -416,9 +401,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_canvas",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -433,9 +415,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_cap",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -460,9 +439,6 @@
 					"emissiveStrength":4
 				}
 			},
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_flame",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -477,9 +453,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_floor_wood",
 			"normalTexture":{
 				"index":3
@@ -497,9 +470,6 @@
 		{
 			"alphaMode":"BLEND",
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_glass",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -514,9 +484,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_iron",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -531,9 +498,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_marble_dark",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -548,9 +512,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_paper",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -565,9 +526,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_paper_violet",
 			"normalTexture":{
 				"index":6
@@ -584,9 +542,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_rug",
 			"normalTexture":{
 				"index":9
@@ -603,9 +558,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_sheet",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -620,9 +572,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_skin",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -645,9 +594,6 @@
 			"emissiveTexture":{
 				"index":12
 			},
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_sky",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -662,9 +608,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_trim",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -679,9 +622,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_velvet",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -696,9 +636,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_velvet_green",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -713,9 +650,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_wax",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -730,9 +664,6 @@
 		},
 		{
 			"doubleSided":true,
-			"extras":{
-				"blenderkit":{}
-			},
 			"name":"M_wood_dark",
 			"normalTexture":{
 				"index":13
@@ -750,7 +681,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Door_Exit__hingeL_brass.011",
+			"name":"Door_Exit__hingeL_brass",
 			"primitives":[
 				{
 					"attributes":{
@@ -764,7 +695,7 @@
 			]
 		},
 		{
-			"name":"Door_Exit__hingeL_wood_red.011",
+			"name":"Door_Exit__hingeL_wood_red",
 			"primitives":[
 				{
 					"attributes":{
@@ -778,7 +709,7 @@
 			]
 		},
 		{
-			"name":"Door_Exit__hingeR_brass.011",
+			"name":"Door_Exit__hingeR_brass",
 			"primitives":[
 				{
 					"attributes":{
@@ -792,7 +723,7 @@
 			]
 		},
 		{
-			"name":"Door_Exit__hingeR_wood_red.011",
+			"name":"Door_Exit__hingeR_wood_red",
 			"primitives":[
 				{
 					"attributes":{
@@ -806,7 +737,7 @@
 			]
 		},
 		{
-			"name":"Plate_A_brass.016",
+			"name":"Plate_A_brass",
 			"primitives":[
 				{
 					"attributes":{
@@ -820,7 +751,7 @@
 			]
 		},
 		{
-			"name":"Plate_A_marble.008",
+			"name":"Plate_A_marble",
 			"primitives":[
 				{
 					"attributes":{
@@ -834,7 +765,7 @@
 			]
 		},
 		{
-			"name":"Plate_A_rune.015",
+			"name":"Plate_A_rune",
 			"primitives":[
 				{
 					"attributes":{
@@ -848,7 +779,7 @@
 			]
 		},
 		{
-			"name":"Static_black.036",
+			"name":"Static_black",
 			"primitives":[
 				{
 					"attributes":{
@@ -862,7 +793,7 @@
 			]
 		},
 		{
-			"name":"Static_brass.037",
+			"name":"Static_brass",
 			"primitives":[
 				{
 					"attributes":{
@@ -876,7 +807,7 @@
 			]
 		},
 		{
-			"name":"Static_canvas.021",
+			"name":"Static_canvas",
 			"primitives":[
 				{
 					"attributes":{
@@ -890,7 +821,7 @@
 			]
 		},
 		{
-			"name":"Static_cap.037",
+			"name":"Static_cap",
 			"primitives":[
 				{
 					"attributes":{
@@ -904,7 +835,7 @@
 			]
 		},
 		{
-			"name":"Static_flame.021",
+			"name":"Static_flame",
 			"primitives":[
 				{
 					"attributes":{
@@ -918,7 +849,7 @@
 			]
 		},
 		{
-			"name":"Static_floor_wood.024",
+			"name":"Static_floor_wood",
 			"primitives":[
 				{
 					"attributes":{
@@ -932,7 +863,7 @@
 			]
 		},
 		{
-			"name":"Static_glass.037",
+			"name":"Static_glass",
 			"primitives":[
 				{
 					"attributes":{
@@ -946,7 +877,7 @@
 			]
 		},
 		{
-			"name":"Static_iron.029",
+			"name":"Static_iron",
 			"primitives":[
 				{
 					"attributes":{
@@ -960,7 +891,7 @@
 			]
 		},
 		{
-			"name":"Static_marble.010",
+			"name":"Static_marble",
 			"primitives":[
 				{
 					"attributes":{
@@ -974,7 +905,7 @@
 			]
 		},
 		{
-			"name":"Static_marble_dark.015",
+			"name":"Static_marble_dark",
 			"primitives":[
 				{
 					"attributes":{
@@ -988,7 +919,7 @@
 			]
 		},
 		{
-			"name":"Static_paper.021",
+			"name":"Static_paper",
 			"primitives":[
 				{
 					"attributes":{
@@ -1002,7 +933,7 @@
 			]
 		},
 		{
-			"name":"Static_paper_violet.009",
+			"name":"Static_paper_violet",
 			"primitives":[
 				{
 					"attributes":{
@@ -1016,7 +947,7 @@
 			]
 		},
 		{
-			"name":"Static_rug.022",
+			"name":"Static_rug",
 			"primitives":[
 				{
 					"attributes":{
@@ -1030,7 +961,7 @@
 			]
 		},
 		{
-			"name":"Static_sheet.021",
+			"name":"Static_sheet",
 			"primitives":[
 				{
 					"attributes":{
@@ -1044,7 +975,7 @@
 			]
 		},
 		{
-			"name":"Static_skin.027",
+			"name":"Static_skin",
 			"primitives":[
 				{
 					"attributes":{
@@ -1058,7 +989,7 @@
 			]
 		},
 		{
-			"name":"Static_sky.031",
+			"name":"Static_sky",
 			"primitives":[
 				{
 					"attributes":{
@@ -1072,7 +1003,7 @@
 			]
 		},
 		{
-			"name":"Static_trim.037",
+			"name":"Static_trim",
 			"primitives":[
 				{
 					"attributes":{
@@ -1086,7 +1017,7 @@
 			]
 		},
 		{
-			"name":"Static_velvet.031",
+			"name":"Static_velvet",
 			"primitives":[
 				{
 					"attributes":{
@@ -1100,7 +1031,7 @@
 			]
 		},
 		{
-			"name":"Static_velvet_green.014",
+			"name":"Static_velvet_green",
 			"primitives":[
 				{
 					"attributes":{
@@ -1114,7 +1045,7 @@
 			]
 		},
 		{
-			"name":"Static_wax.021",
+			"name":"Static_wax",
 			"primitives":[
 				{
 					"attributes":{
@@ -1128,7 +1059,7 @@
 			]
 		},
 		{
-			"name":"Static_wood_dark.024",
+			"name":"Static_wood_dark",
 			"primitives":[
 				{
 					"attributes":{
@@ -1211,67 +1142,67 @@
 	"images":[
 		{
 			"mimeType":"image/jpeg",
-			"name":"dark_wood_n",
+			"name":"dark_wood_n.jpg",
 			"uri":"../tex/dark_wood_n.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"dark_wood_c",
+			"name":"dark_wood_c.jpg",
 			"uri":"../tex/dark_wood_c.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"dark_wood_r",
+			"name":"dark_wood_r.jpg",
 			"uri":"../tex/dark_wood_r.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"wood_floor_n",
+			"name":"wood_floor_n.jpg",
 			"uri":"../tex/wood_floor_n.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"wood_floor_c",
+			"name":"wood_floor_c.jpg",
 			"uri":"../tex/wood_floor_c.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"wood_floor_r",
+			"name":"wood_floor_r.jpg",
 			"uri":"../tex/wood_floor_r.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"paper_violet_n",
+			"name":"paper_violet_n.jpg",
 			"uri":"../tex/paper_violet_n.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"paper_violet_c",
+			"name":"paper_violet_c.jpg",
 			"uri":"../tex/paper_violet_c.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"paper_violet_r",
+			"name":"paper_violet_r.jpg",
 			"uri":"../tex/paper_violet_r.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"rug_n",
+			"name":"rug_n.jpg",
 			"uri":"../tex/rug_n.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"rug_c",
+			"name":"rug_c.jpg",
 			"uri":"../tex/rug_c.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"rug_r",
+			"name":"rug_r.jpg",
 			"uri":"../tex/rug_r.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"sky_c",
+			"name":"sky_c.jpg",
 			"uri":"../tex/sky_c.jpg"
 		}
 	],
@@ -1282,13 +1213,13 @@
 			"count":396,
 			"max":[
 				1.130000114440918,
-				1.2100000381469727,
-				0.2400001585483551
+				1.4700000286102295,
+				0.2400001436471939
 			],
 			"min":[
 				1.0299999713897705,
-				0.9900000095367432,
-				0.13999977707862854
+				1.25,
+				0.13999976217746735
 			],
 			"type":"VEC3"
 		},
@@ -1317,7 +1248,7 @@
 			"max":[
 				1.190000057220459,
 				3.380000114440918,
-				0.1399998515844345
+				0.13999983668327332
 			],
 			"min":[
 				0.009999990463256836,
@@ -1350,13 +1281,13 @@
 			"count":396,
 			"max":[
 				-1.03000009059906,
-				1.2100000381469727,
-				0.2400001585483551
+				1.4700000286102295,
+				0.2400001436471939
 			],
 			"min":[
 				-1.130000114440918,
-				0.9900000095367432,
-				0.13999977707862854
+				1.25,
+				0.13999976217746735
 			],
 			"type":"VEC3"
 		},
@@ -1385,7 +1316,7 @@
 			"max":[
 				-0.009999990463256836,
 				3.380000114440918,
-				0.1399998515844345
+				0.13999983668327332
 			],
 			"min":[
 				-1.190000057220459,

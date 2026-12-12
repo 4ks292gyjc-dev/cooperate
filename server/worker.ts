@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 export interface Env { ROOMS: DurableObjectNamespace<Room>; ASSETS: Fetcher }
 
-const MAX_SEATS = 4, MAX_MSG = 16_384, MAX_LOG = 5_000, LOOP_TICKS = 1800, LAST_ROOM = 4;
+const MAX_SEATS = 4, MAX_MSG = 16_384, MAX_LOG = 5_000, LOOP_TICKS = 3600, LAST_ROOM = 9; // longest turn: 60 s at 60 Hz
 type Act = { a: Record<string, unknown>; from: number };
 type Saved = { ids: string[]; log: Act[]; started: boolean; epoch: number };
 const isInt = (v: unknown, lo: number, hi: number): v is number => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
@@ -84,10 +84,10 @@ export class Room extends DurableObject<Env> {
         if (this.s.started || this.s.ids.length < 2 || this.online().size < this.s.ids.length) return;
         this.s.started = true;
         this.s.log = [];
-        this.push({ t: 'begin', players: this.s.ids.length, room: isInt(a.room, 0, LAST_ROOM) ? a.room : 0 }, seat);
+        this.push({ t: 'begin', players: this.s.ids.length, room: isInt(a.room, 0, LAST_ROOM) ? a.room : 0, seed: isInt(a.seed, 0, 2 ** 31) ? a.seed : 0 }, seat);
         break;
       case 'start': if (isInt(a.n, 0, 1e6)) this.push({ t: 'start', n: a.n }, seat); break;
-      case 'end': if (typeof a.inputs === 'string' && a.inputs.length <= 2400 && isInt(a.n, 0, 1e6)) this.push({ t: 'end', n: a.n, inputs: a.inputs }, seat); break;
+      case 'end': if (typeof a.inputs === 'string' && a.inputs.length <= 4800 && isInt(a.n, 0, 1e6)) this.push({ t: 'end', n: a.n, inputs: a.inputs }, seat); break;
       case 'retry': case 'restart': if (isInt(a.k, 0, MAX_SEATS)) this.push({ t: a.t, k: a.k }, seat); break;
       case 'menu': {
         // back to the lobby: new epoch, empty log, and players who left give up their seats
