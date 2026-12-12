@@ -175,6 +175,18 @@ def rug(n=1024):
     col *= (0.8 + fibre * 0.25)[..., None] * (0.8 + wear * 0.3)[..., None]
     return srgb(col), normal_from_height(fibre * 0.4, 3), np.full((n, n), 0.95)
 
+def ground(n=1024):
+    """Night garden ground: patchy dark grass, bare earth, fallen leaves."""
+    patch = fbm(n, 4, 301, 5); fine = fbm(n, 96, 302, 3); blades = fbm(n, 256, 303, 2)
+    earth = np.clip((patch - 0.52) * 6, 0, 1)
+    col = lerp3((0.12, 0.15, 0.085), (0.19, 0.145, 0.10), earth)
+    col = col * (0.55 + 0.9 * fine[..., None]) * (0.75 + 0.5 * blades[..., None])
+    r = rng(304); leaves = np.zeros((n, n)); k = r.integers(0, n, size=(2500, 2)); leaves[k[:, 0], k[:, 1]] = 1
+    leaves = np.maximum(leaves, np.roll(leaves, 1, 0)); leaves = np.maximum(leaves, np.roll(leaves, 1, 1))
+    col = col * (1 - leaves[..., None] * 0.6) + leaves[..., None] * np.array([0.42, 0.26, 0.12]) * 0.6
+    hgt = fine * 0.6 + blades * 0.4 - earth * 0.3
+    return srgb(col), normal_from_height(hgt, 3.0), np.clip(0.85 + fine * 0.1, 0, 1)
+
 def sky(w=2048, h=1024):
     """Painted backdrop seen through windows: just after sunset (blue hour)."""
     y, x = np.mgrid[0:h, 0:w]; v = y / h; u = x / w
@@ -219,5 +231,6 @@ def build_all(out_dir):
     put("lab_tile", lab_tile())
     put("lab_wall", lab_wall())
     put("rug", rug())
+    put("ground", ground())
     made.append(save("sky_c", sky(), out_dir))
     return made

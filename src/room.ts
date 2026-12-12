@@ -15,6 +15,17 @@ const LIGHT_COLORS: Record<string, number> = { warm: 0xffa256, fire: 0xff6a24, b
 // tints the Blender exporter clamps away (it can't store colour factors above 1)
 const TINTS: Record<string, [number, number, number]> = { M_wood_mid: [1.6, 1.45, 1.3], M_wood_red: [1.7, 1.0, 0.9], M_attic_wall: [1.5, 1.3, 1.1] };
 
+const OUTDOOR = /^M_(grass|gravel|hedge|bark|slate|lake|stone_out)$/;
+const mattes = new Map<string, THREE.MeshLambertMaterial>();
+function matte(src: THREE.MeshStandardMaterial) {
+  let m = mattes.get(src.name);
+  if (!m) {
+    m = new THREE.MeshLambertMaterial({ name: src.name, color: src.color, map: src.map, normalMap: src.normalMap, emissive: src.emissive, emissiveIntensity: src.emissiveIntensity });
+    mattes.set(src.name, m);
+  }
+  return m;
+}
+
 type Flick = { light: THREE.PointLight; base: number; seed: number; kind: string };
 
 export type RoomView = {
@@ -32,6 +43,8 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
   group.traverse(o => {
     const m = o as THREE.Mesh;
     if (m.isMesh) {
+      // the garden outside is backlit by the moon: PBR specular turned the lawn into a grey sheen, so it goes matte
+      if (OUTDOOR.test((m.material as THREE.Material).name)) m.material = matte(m.material as THREE.MeshStandardMaterial);
       const mat = m.material as THREE.MeshStandardMaterial;
       const tint = TINTS[mat.name];
       if (tint && !mat.userData.tinted) { mat.color.setRGB(...tint); mat.userData.tinted = true; }
@@ -43,6 +56,8 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
       if (/goo|screen|plate_glow/.test(mat.name)) mat.emissiveIntensity = 0.55;
       if (/dial/.test(mat.name)) mat.emissiveIntensity = 0.3;
       if (/glass|bottle|water/.test(mat.name)) { mat.transparent = true; mat.depthWrite = false; mat.roughness = 0.05; mat.metalness = 0.2; }
+      // window panes: a faint sheen only, so the garden outside shows through instead of a milky film
+      if (mat.name === 'M_glass' || mat.name === 'glass') { mat.opacity = 0.1; mat.metalness = 0; mat.envMapIntensity = 0.25; mat.color.setRGB(0.3, 0.36, 0.42); }
     }
     if (o.name.startsWith('L_')) {
       const ex = o.userData as { kind: string; power: number; dist: number; color?: number[] };

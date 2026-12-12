@@ -639,6 +639,7 @@ function draw(t: number, dt: number) {
 
 renderer.setAnimationLoop(null);
 // read-only peek for testing in the browser console
+(window as unknown as { __scene: unknown }).__scene = scene;
 (window as unknown as { __game: () => unknown }).__game = () => ({ phase, roomIndex, recordings: recordings.length, world, mySeat, epoch, applied, startN });
 const joinCode = new URLSearchParams(location.search).get('code');
 if (joinCode && /^[A-Z]{4}$/.test(joinCode)) joinRoom(joinCode); else menu();
