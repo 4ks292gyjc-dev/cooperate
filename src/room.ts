@@ -11,7 +11,7 @@ export const preload = (id: string) => {
   return cache.get(id)!;
 };
 
-const LIGHT_COLORS: Record<string, number> = { warm: 0xffa256, fire: 0xff6a24, bulb: 0xffc07a, green: 0x4dff8a, cold: 0xb8ffe0, fill: 0xd8d0c4, spark: 0x99c4ff };
+const LIGHT_COLORS: Record<string, number> = { warm: 0xffa256, fire: 0xff6a24, bulb: 0xffc07a, green: 0x4dff8a, cold: 0xb8ffe0, fill: 0x8c96b4, spark: 0x99c4ff };
 // tints the Blender exporter clamps away (it can't store colour factors above 1)
 const TINTS: Record<string, [number, number, number]> = { M_wood_mid: [1.6, 1.45, 1.3], M_wood_red: [1.7, 1.0, 0.9], M_attic_wall: [1.5, 1.3, 1.1] };
 
@@ -48,10 +48,12 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
       const ex = o.userData as { kind: string; power: number; dist: number; color?: number[] };
       if (ex.kind === 'moon') { moonMarkers.push(o.position.clone()); return; }
       const color = ex.color ? new THREE.Color(...(ex.color as [number, number, number])) : new THREE.Color(LIGHT_COLORS[ex.kind] ?? 0xffffff);
-      const l = new THREE.PointLight(color, ex.power, ex.dist, 2);
+      // lamps throw strong warm pools; the old blue fill lights are kept faint
+      const power = ex.power * (ex.kind === 'fill' ? 0.5 : 1.6);
+      const l = new THREE.PointLight(color, power, ex.dist, 2);
       l.position.copy(o.position);
       group.add(l);
-      flicks.push({ light: l, base: ex.power, seed: Math.random() * 100, kind: ex.kind });
+      flicks.push({ light: l, base: power, seed: Math.random() * 100, kind: ex.kind });
     }
   });
 
@@ -64,7 +66,7 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
   const [w, d] = def.size;
   if (moonMarkers.length) {
     const cx = moonMarkers.reduce((s, p) => s + p.x, 0) / moonMarkers.length;
-    moon = new THREE.DirectionalLight(0xc8d2f0, 1.6);
+    moon = new THREE.DirectionalLight(0x9fb2dc, 1.8);
     moon.position.set(cx - 3, 9, -d / 2 - 9);
     moon.target.position.set(cx, 0, d / 4);
     moon.castShadow = true;
@@ -74,8 +76,8 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
     moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03;
     group.add(moon, moon.target);
   }
-  // even, slightly warm fill from above and a dim bounce from the floor, so the whole room reads
-  group.add(new THREE.HemisphereLight(0xe6dccb, 0x4a3828, def.id === 'basement' ? 1.1 : 1.6));
+  // low, cold fill: the room stays readable in silhouette, the lamps do the real lighting
+  group.add(new THREE.HemisphereLight(0x8c96b4, 0x1c1610, def.id === 'basement' ? 0.6 : 0.85));
 
   // ---- mechanisms
   const anim: RoomView['anim'] = [];

@@ -15,17 +15,18 @@ const MAX_RATIO = Math.min(devicePixelRatio, 1.5), MIN_RATIO = 0.6;
 let ratio = Math.min(MAX_RATIO, 1.25);
 renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.4;
+renderer.toneMappingExposure = 1.3;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x07080f);
-scene.fog = new THREE.FogExp2(0x15131a, 0.006);
+// a dark haze swallows the far corners; the lamps cut pools out of it
+scene.fog = new THREE.FogExp2(0x0c0b10, 0.026);
 
 // soft image-based fill so wood, metal and fabric read naturally even away from the lamps
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.22;
+scene.environmentIntensity = 0.1;
 
 export const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
 
@@ -62,9 +63,12 @@ export const grade = new ShaderPass({
       float ca = 0.0016 + glitch * 0.01;
       vec3 col = vec3(texture2D(tDiffuse, uv + d * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d * ca).b);
       float l = dot(col, vec3(0.299, 0.587, 0.114));
-      col = mix(col, col * vec3(0.95, 0.98, 1.04), smoothstep(0.3, 0.0, l));     // faintly cool shadows
-      col *= 1.0 - smoothstep(0.45, 0.95, length(d * vec2(1.15, 1.0))) * 0.35;  // gentle vignette
-      col += (rand(uv * 900.0 + time) - 0.5) * 0.02;                            // film grain
+      col = mix(col, col * vec3(0.82, 0.92, 1.0), smoothstep(0.3, 0.0, l));      // cold, green-grey shadows
+      col = mix(col, col * vec3(1.1, 1.0, 0.86), smoothstep(0.35, 0.85, l));    // lamp-warm highlights
+      col = mix(vec3(l), col, 0.8);                                              // muted, storybook colour
+      col = col * col * (3.0 - 2.0 * col) * 0.35 + col * 0.65;                   // a touch more contrast
+      col *= 1.0 - smoothstep(0.3, 0.9, length(d * vec2(1.15, 1.0))) * 0.5;     // dark frame
+      col += (rand(uv * 900.0 + time) - 0.5) * 0.03;                            // film grain
       col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(0.7, 0.8, 1.2), glitch * 0.5);
       col *= 1.0 - dark;
       col = mix(col, flashColor, flash);

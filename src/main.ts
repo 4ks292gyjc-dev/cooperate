@@ -597,7 +597,8 @@ function draw(t: number, dt: number) {
     d.arms[0].rotation.x = -sw * 0.6; d.arms[1].rotation.x = sw * 0.6;
     d.body.position.y = moving ? Math.abs(Math.sin(d.walk)) * 0.05 : Math.sin(t * 2 + i) * 0.008;
     if (!a.grounded) { d.arms[0].rotation.z = -0.9; d.arms[1].rotation.z = 0.9; } else { d.arms[0].rotation.z = 0; d.arms[1].rotation.z = 0; }
-    d.lantern.intensity += ((dark ? (i < k ? 2.5 : 5) : 0) - d.lantern.intensity) * Math.min(1, dt * 3);
+    // the live player always carries a faint glow so they never vanish in the gloom
+    d.lantern.intensity += ((dark ? (i < k ? 2.5 : 5) : i === k ? 2 : 0) - d.lantern.intensity) * Math.min(1, dt * 3);
     if (i < k) {
       // older ghosts fade and glitch a little more
       const age = k - 1 - i;
