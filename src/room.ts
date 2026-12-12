@@ -1,7 +1,7 @@
 // Loads a room model exported from Blender, turns its light markers into real lights, and animates its mechanisms.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { scene, makeDust } from './render.ts';
+import { scene } from './render.ts';
 import { loopTicks, TICK_HZ, type RoomDef, type World } from './sim.ts';
 
 const loader = new GLTFLoader();
@@ -11,14 +11,14 @@ export const preload = (id: string) => {
   return cache.get(id)!;
 };
 
-const LIGHT_COLORS: Record<string, number> = { warm: 0xffa256, fire: 0xff6a24, bulb: 0xffc07a, green: 0x4dff8a, cold: 0xb8ffe0, fill: 0x8090e0, spark: 0x99c4ff };
+const LIGHT_COLORS: Record<string, number> = { warm: 0xffa256, fire: 0xff6a24, bulb: 0xffc07a, green: 0x4dff8a, cold: 0xb8ffe0, fill: 0xd8d0c4, spark: 0x99c4ff };
 // tints the Blender exporter clamps away (it can't store colour factors above 1)
 const TINTS: Record<string, [number, number, number]> = { M_wood_mid: [1.6, 1.45, 1.3], M_wood_red: [1.7, 1.0, 0.9], M_attic_wall: [1.5, 1.3, 1.1] };
 
 type Flick = { light: THREE.PointLight; base: number; seed: number; kind: string };
 
 export type RoomView = {
-  def: RoomDef; group: THREE.Group; flicks: Flick[]; moon: THREE.DirectionalLight | null; dust: THREE.Points;
+  def: RoomDef; group: THREE.Group; flicks: Flick[]; moon: THREE.DirectionalLight | null;
   anim: ((w: World, dt: number, t: number) => void)[]; dim: number; coil: THREE.Object3D | null; bolt: THREE.Line | null;
   /** camera shake and screen flash the room asks for (thunder, bells); main.ts applies and decays them */
   shake: number; flash: number; ghosts: number;
@@ -64,7 +64,7 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
   const [w, d] = def.size;
   if (moonMarkers.length) {
     const cx = moonMarkers.reduce((s, p) => s + p.x, 0) / moonMarkers.length;
-    moon = new THREE.DirectionalLight(0x9fb4ff, 2.6);
+    moon = new THREE.DirectionalLight(0xc8d2f0, 1.6);
     moon.position.set(cx - 3, 9, -d / 2 - 9);
     moon.target.position.set(cx, 0, d / 4);
     moon.castShadow = true;
@@ -74,10 +74,8 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
     moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03;
     group.add(moon, moon.target);
   }
-  group.add(new THREE.HemisphereLight(0x6a78c0, 0x2a1a10, def.id === 'basement' ? 0.5 : 1.1));
-
-  const dust = makeDust(def.size as [number, number]);
-  group.add(dust);
+  // even, slightly warm fill from above and a dim bounce from the floor, so the whole room reads
+  group.add(new THREE.HemisphereLight(0xe6dccb, 0x4a3828, def.id === 'basement' ? 1.1 : 1.6));
 
   // ---- mechanisms
   const anim: RoomView['anim'] = [];
@@ -129,7 +127,7 @@ export async function loadRoom(def: RoomDef): Promise<RoomView> {
     group.add(bolt);
   }
 
-  const view: RoomView = { def, group, flicks, moon, dust, anim, dim: 1, coil, bolt, shake: 0, flash: 0, ghosts: 0 };
+  const view: RoomView = { def, group, flicks, moon, anim, dim: 1, coil, bolt, shake: 0, flash: 0, ghosts: 0 };
 
   // clockwork: gears spin, bells and pendulums swing, the tower clock shows the loop's own time
   const spin: [THREE.Object3D, number][] = [], swing: [THREE.Object3D, number][] = [], hands: [THREE.Object3D, string][] = [];
@@ -228,7 +226,6 @@ export function animateRoom(v: RoomView, w: World, dt: number, t: number) {
     const n = f.kind === 'bulb' ? (Math.sin(t * 31 + f.seed) > 0.97 ? 0.2 : 1) : 0.86 + 0.09 * Math.sin(t * 9 + f.seed) + 0.05 * Math.sin(t * 23 + f.seed * 2);
     f.light.intensity = f.base * n * (f.kind === 'fill' ? 1 : v.dim);
   }
-  (v.dust.userData.tick as (t: number) => void)(t);
   if (v.coil && v.bolt) {
     const on = Math.sin(t * 2.3) > 0.55 || Math.sin(t * 7.1) > 0.97;
     const mat = v.bolt.material as THREE.LineBasicMaterial;

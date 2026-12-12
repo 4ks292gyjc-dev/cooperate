@@ -637,7 +637,6 @@ function draw(t: number, dt: number) {
 }
 
 renderer.setAnimationLoop(null);
-scene.add(new THREE.AmbientLight(0x101020, 0.4));
 // read-only peek for testing in the browser console
 (window as unknown as { __game: () => unknown }).__game = () => ({ phase, roomIndex, recordings: recordings.length, world, mySeat, epoch, applied, startN });
 const joinCode = new URLSearchParams(location.search).get('code');
